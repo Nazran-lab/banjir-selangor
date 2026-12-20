@@ -1,0 +1,33 @@
+name: Siasat kod stesen peta (sementara)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  siasat:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Baca rekod paras air peta
+        run: |
+          cat > /tmp/siasat.py <<'PY'
+          import json, sys
+          sys.path.insert(0, ".")
+          import laman_banjir as L
+          H = L.JPS_HOST
+          d = L._ambil(L.JPS_API + "/StationRiverLevels", H, 150, "https://" + H + "/")
+          x = L._senarai(d)
+          print("JUMLAH", len(x))
+          print("KUNCI", sorted(x[0].keys()))
+          cari = ("SABAK BERNAM", "S.K.C", "SKC", "RANTAU PANJANG", "SAUJANA", "DENGKIL", "IJOK", "MUHIBBAH")
+          for r in x:
+              n = json.dumps(r, ensure_ascii=False)
+              if any(c in n.upper() for c in cari):
+                  print("REKOD", n[:900])
+          for r in x[:4]:
+              print("AWAL", json.dumps(r, ensure_ascii=False)[:900])
+          PY
+          python3 -u /tmp/siasat.py
