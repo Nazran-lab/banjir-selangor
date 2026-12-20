@@ -1,0 +1,982 @@
+#!/usr/bin/env python3
+"""Laman awam pemantauan banjir Selangor (GitHub Pages).
+
+Membaca data terbuka rasmi, tanpa sebarang token:
+  - Paras air sungai: JPS Selangor (infobanjirjps.selangor.gov.my), semua stesen, dengan masa bacaan
+    dan paras waspada, amaran dan bahaya rasmi setiap stesen.
+  - Hujan sejam lalu: JPS Malaysia (publicinfobanjir.water.gov.my), stesen hujan Selangor.
+  - Amaran cuaca dan ramalan hari ini: MetMalaysia melalui data terbuka data.gov.my (api.data.gov.my).
+  - PPS: JKM InfoBencana (jika boleh dibaca; pelayan JKM biasanya tidak menjawab dari GitHub).
+
+Tulis index.html dan data.json ke folder keluaran (lalai _site).
+  python3 laman_banjir.py --keluar _site
+  python3 laman_banjir.py --contoh contoh.json --keluar _site   (pratonton dari data simpanan)
+"""
+import argparse
+import datetime as dt
+import html
+import json
+import os
+import re
+import socket
+import sys
+import urllib.parse
+import urllib.request
+
+MYT = dt.timezone(dt.timedelta(hours=8))
+UA = "Mozilla/5.0 (pemantauan-banjir-selangor; laman awam)"
+JPS_HOST = "infobanjirjps.selangor.gov.my"
+JPS_API = "https://" + JPS_HOST + "/JPSAPI/api"
+PIB_HOST = "publicinfobanjir.water.gov.my"
+PIB = "https://" + PIB_HOST
+MET_HOST = "api.data.gov.my"
+MET_API = "https://" + MET_HOST + "/weather"
+JKM_HOST = "infobencanajkmv2.jkm.gov.my"
+
+ARAS = ["normal", "waspada", "amaran", "bahaya"]
+LABEL = {"normal": "Normal", "waspada": "Waspada", "amaran": "Amaran", "bahaya": "Bahaya", None: "Luar talian"}
+HARI = ["Isnin", "Selasa", "Rabu", "Khamis", "Jumaat", "Sabtu", "Ahad"]
+BULAN = ["Januari", "Februari", "Mac", "April", "Mei", "Jun", "Julai", "Ogos", "September", "Oktober",
+         "November", "Disember"]
+DAERAH_SELANGOR = ("Gombak", "Hulu Langat", "Hulu Selangor", "Klang", "Kuala Langat", "Kuala Selangor",
+                   "Petaling", "Sabak Bernam", "Sepang")
+MET_JENIS = ("ribut petir", "hujan lebat", "hujan berterusan", "cuaca buruk")
+HUJAN_LEBAT_MM = 31
+BACAAN_LAMA_JAM = 3
+
+
+def log(m):
+    print(m, file=sys.stderr)
+
+
+# ------------------------------------------------------------------ rangkaian
+_ip_baik = {}
+
+
+def _pilih_ip(host, port=443, had=6):
+    """Pelayan JPS ada dua alamat; satu kadang-kadang tidak menjawab. Utamakan yang menjawab."""
+    if host in _ip_baik:
+        return _ip_baik[host]
+    try:
+        ips = sorted({x[4][0] for x in socket.getaddrinfo(host, port, socket.AF_INET, socket.SOCK_STREAM)})
+    except OSError:
+        ips = []
+    baik = []
+    for ip in ips:
+        try:
+            socket.create_connection((ip, port), timeout=had).close()
+            baik.append(ip)
+        except OSError:
+            pass
+    _ip_baik[host] = baik
+    return baik
+
+
+class _Utamakan:
+    def __init__(self, host):
+        self.host, self.asal = host, None
+
+    def __enter__(self):
+        baik = _pilih_ip(self.host)
+        if baik:
+            self.asal = asal = socket.getaddrinfo
+            host = self.host
+
+            def gai(h, *a, **k):
+                r = asal(h, *a, **k)
+                return sorted(r, key=lambda x: 0 if x[4][0] in baik else 1) if h == host else r
+            socket.getaddrinfo = gai
+        return self
+
+    def __exit__(self, *e):
+        if self.asal:
+            socket.getaddrinfo = self.asal
+
+
+def _ambil(url, host, timeout=30, referer=None, jenis="json"):
+    h = {"User-Agent": UA, "Accept": "application/json, text/plain, */*" if jenis == "json" else "text/html,*/*"}
+    if referer:
+        h["Referer"] = referer
+    with _Utamakan(host):
+        with urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=timeout) as r:
+            teks = r.read().decode("utf-8", "replace")
+    return json.loads(teks) if jenis == "json" else teks
+
+
+def _jadual(teks):
+    out = []
+    for tr in re.split(r"</?tr\b[^>]*>", teks, flags=re.I):
+        sel = re.findall(r"<td[^>]*>(.*?)</td>", tr, re.S | re.I)
+        if sel:
+            out.append([re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", c))).strip() for c in sel])
+    return out
+
+
+def _nombor(v):
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return None
+    return None if f <= -999 else f
+
+
+def _masa(s):
+    s = str(s or "").strip()
+    for f in ("%d/%m/%Y %H:%M:%S", "%d/%m/%Y %H:%M", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%d %H:%M:%S"):
+        try:
+            return dt.datetime.strptime(s, f).replace(tzinfo=MYT)
+        except ValueError:
+            continue
+    try:
+        d = dt.datetime.fromisoformat(s.replace("Z", "+00:00"))
+        return d if d.tzinfo else d.replace(tzinfo=MYT)
+    except ValueError:
+        return None
+
+
+def _iso(d):
+    return d.astimezone(MYT).isoformat(timespec="minutes") if d else None
+
+
+# ------------------------------------------------------------------ nama
+SINGKATAN = [(r"\bSG\.?\s*", "Sungai "), (r"\bKG\.?\s*", "Kampung "), (r"\bTMN\.?\s*", "Taman "),
+             (r"\bJLN\.?\s*", "Jalan "), (r"\bBKT\.?\s*", "Bukit "), (r"\bBDR\.?\s*", "Bandar "),
+             (r"\bJAM\.\s*", "Jambatan ")]
+
+
+def nama_stesen(n):
+    n = (n or "").strip().upper()
+    n = re.sub(r"\s*\((?=[^)]*\d)[A-Z0-9/\-]{1,6}\)", "", n)
+    for corak, ganti in SINGKATAN:
+        n = re.sub(corak, ganti, n)
+    n = re.sub(r"\s+", " ", n).strip()
+    kecil = {"Dan", "Di", "Ke"}
+    out = []
+    for w in n.title().split(" "):
+        if 2 <= len(w) <= 4 and w.isalpha() and not any(c in "aeiouAEIOU" for c in w):
+            w = w.upper()
+        out.append(w.lower() if w in kecil and out else w)
+    return " ".join(out)
+
+
+def _sungai(s):
+    for k, v in s.items():
+        kk = str(k).lower().replace("_", "")
+        if kk.startswith("river") and isinstance(v, str) and v.strip():
+            v = re.sub(r"\s+", " ", v).strip().title()
+            v = re.sub(r"^Sg\.?\s", "Sungai ", v)
+            return v if v.lower().startswith("sungai") else "Sungai " + v
+    return ""
+
+
+def _kod(s):
+    """Kod stesen JPS (cth. BHSL0030L) jika data menyediakannya; jika tiada, ID stesen."""
+    for k in ("stationCode", "stationNo", "station_code", "stationcode", "code", "stationRef"):
+        v = s.get(k)
+        if v not in (None, "") and str(v).strip():
+            return str(v).strip()
+    for k, v in s.items():
+        kk = str(k).lower()
+        if "code" in kk and "district" not in kk and "state" not in kk and isinstance(v, (str, int)) and str(v).strip():
+            return str(v).strip()
+    v = s.get("stationId") or s.get("id")
+    return str(v).strip() if v not in (None, "") else ""
+
+
+def _koordinat(s):
+    """Latitud dan longitud stesen jika data JPS menyediakannya (dalam lingkungan Selangor)."""
+    y = x = None
+    for k, v in s.items():
+        kk = str(k).lower()
+        if kk in ("latitude", "lat", "stationlatitude", "station_latitude"):
+            y = _nombor(v)
+        elif kk in ("longitude", "lng", "lon", "long", "stationlongitude", "station_longitude"):
+            x = _nombor(v)
+    if y is not None and x is not None and 2.4 <= y <= 4.2 and 100.5 <= x <= 102.2:
+        return y, x
+    return None, None
+
+
+def _lokasi(s, daerah=True):
+    bah = [s.get("sungai")]
+    if s.get("kod"):
+        bah.append("kod " + s["kod"])
+    if daerah:
+        bah.append(s.get("daerah"))
+    return " · ".join(x for x in bah if x)
+
+
+def kelas(st):
+    if str(st.get("stationStatus", 1)) in ("0", "False", "false"):
+        return None
+    wl = _nombor(st.get("waterLevel"))
+    if wl is None:
+        return None
+    try:
+        k = int(st.get("waterlevelStatus"))
+        if k in (0, 1, 2, 3):
+            return ARAS[k]
+        if k < 0:
+            return "normal"
+    except (TypeError, ValueError):
+        pass
+    for nama, k in (("bahaya", "wlth_danger"), ("amaran", "wlth_warning"), ("waspada", "wlth_alert")):
+        t = _nombor(st.get(k))
+        if t is not None and t > 0 and wl >= t:
+            return nama
+    return "normal"
+
+
+# ------------------------------------------------------------------ bacaan
+def baca_sungai():
+    ring = _ambil(JPS_API + "/StationRiverLevels/GetWLStationSummary", JPS_HOST, 40)
+    if isinstance(ring, dict):
+        ring = next((v for v in ring.values() if isinstance(v, list)), [])
+    out, gagal = [], []
+    for d in ring or []:
+        try:
+            r = _ambil(JPS_API + f"/StationRiverLevels/GetWLAllStationData/{d.get('districtId')}", JPS_HOST, 40)
+        except Exception as e:
+            log(f"Sungai: daerah {d.get('district')} gagal ({type(e).__name__})")
+            gagal.append(str(d.get("district") or "").title())
+            continue
+        for s in (r.get("stations") if isinstance(r, dict) else r) or []:
+            m = _masa(s.get("lastUpdate"))
+            out.append({"nama": nama_stesen(s.get("stationName")), "nama_asal": s.get("stationName"),
+                        "daerah": str(s.get("districtName") or d.get("district") or "").strip().title(),
+                        "sungai": _sungai(s), "kod": _kod(s), "lat": _koordinat(s)[0], "lon": _koordinat(s)[1], "paras": _nombor(s.get("waterLevel")), "aras": kelas(s),
+                        "normal": _nombor(s.get("wlth_normal")), "waspada": _nombor(s.get("wlth_alert")),
+                        "amaran": _nombor(s.get("wlth_warning")), "bahaya": _nombor(s.get("wlth_danger")),
+                        "masa": _iso(m)})
+    if not out:
+        raise RuntimeError("tiada stesen dibaca dari JPS Selangor")
+    log(f"Sungai: {len(out)} stesen JPS Selangor")
+    return out, gagal
+
+
+def baca_hujan(bila):
+    url = PIB + "/wp-content/themes/shapely/agency/searchresultrainfall.php?state=SEL&district=ALL&station=ALL&lang=en"
+    rows = _jadual(_ambil(url, PIB_HOST, 40, PIB + "/hujan/data-hujan/?state=SEL&lang=en", jenis="html"))
+    out = []
+    for r in rows:
+        if len(r) < 13:
+            continue
+        m, mm, hari = _masa(r[4]), _nombor(r[12]), _nombor(r[11])
+        if m is None or mm is None or mm < 0:
+            continue
+        lama = bila - m > dt.timedelta(hours=2)
+        out.append({"nama": nama_stesen(r[2]), "daerah": r[3].strip().title(), "masa": _iso(m),
+                    "sejam": None if lama else mm, "hari_ini": hari, "lama": lama})
+    if not out:
+        raise RuntimeError("tiada bacaan hujan")
+    log(f"Hujan: {len(out)} stesen")
+    return out
+
+
+def baca_met(bila):
+    out = {"amaran_ok": False, "amaran": [], "ramalan": []}
+    try:
+        r = _ambil(MET_API + "/warning?limit=50", MET_HOST, 25)
+        rows = r if isinstance(r, list) else (r or {}).get("data") or []
+        out["amaran_ok"] = True
+        for x in rows:
+            wi = x.get("warning_issue") or {}
+            tajuk = str(wi.get("title_bm") or x.get("heading_bm") or "").strip()
+            tl = (tajuk + " " + str(x.get("heading_bm") or "")).lower()
+            teks = str(x.get("text_bm") or "")
+            if "laut" in tl or not any(j in tl for j in MET_JENIS) or "selangor" not in teks.lower():
+                continue
+            mula, akhir = _masa(x.get("valid_from")), _masa(x.get("valid_to"))
+            if akhir and akhir < bila:
+                continue
+            out["amaran"].append({"tajuk": tajuk, "tahap": str(x.get("heading_bm") or "").strip(),
+                                  "teks": teks.strip(), "mula": _iso(mula), "tamat": _iso(akhir),
+                                  "keluar": _iso(_masa(wi.get("issued")))})
+    except Exception as e:
+        log(f"MET amaran gagal ({type(e).__name__})")
+    hari = bila.astimezone(MYT).date().isoformat()
+    for nama in DAERAH_SELANGOR:
+        try:
+            r = _ambil(MET_API + f"/forecast?contains={urllib.parse.quote(nama)}@location__location_name&limit=20",
+                       MET_HOST, 20)
+        except Exception as e:
+            log(f"MET ramalan {nama} gagal ({type(e).__name__})")
+            continue
+        for x in (r if isinstance(r, list) else (r or {}).get("data") or []):
+            lo = x.get("location") or {}
+            if str(x.get("date") or "")[:10] != hari or str(lo.get("location_name") or "").lower() != nama.lower():
+                continue
+            out["ramalan"].append({"daerah": nama, "ringkas": str(x.get("summary_forecast") or ""),
+                                   "bila": str(x.get("summary_when") or ""),
+                                   "pagi": x.get("morning_forecast"), "petang": x.get("afternoon_forecast"),
+                                   "malam": x.get("night_forecast"),
+                                   "min": x.get("min_temp"), "maks": x.get("max_temp")})
+            break
+    log(f"MET: {len(out['amaran'])} amaran, {len(out['ramalan'])} ramalan daerah")
+    return out
+
+
+def baca_pps():
+    try:
+        d = _ambil(f"https://{JKM_HOST}/api/pusat-buka.php?a=10&b=0", JKM_HOST, 20, f"https://{JKM_HOST}/")
+    except Exception as e:
+        log(f"PPS JKM tidak dapat dibaca ({type(e).__name__})")
+        return None
+    rows = d if isinstance(d, list) else next((v for v in (d or {}).values() if isinstance(v, list)), [])
+    out = []
+    for r in rows:
+        if isinstance(r, dict) and "selangor" in str(r.get("negeri") or "selangor").lower():
+            out.append({"nama": str(r.get("name") or r.get("nama") or "").strip(),
+                        "daerah": str(r.get("daerah") or "").strip().title(),
+                        "mangsa": int(_nombor(r.get("mangsa")) or 0), "keluarga": int(_nombor(r.get("keluarga")) or 0)})
+    return out
+
+
+def kumpul():
+    bila = dt.datetime.now(MYT)
+    data = {"dikemas_kini": _iso(bila), "sungai": [], "sungai_gagal_daerah": [], "sungai_ralat": None,
+            "hujan": None, "met": None, "pps": None}
+    try:
+        data["sungai"], data["sungai_gagal_daerah"] = baca_sungai()
+    except Exception as e:
+        data["sungai_ralat"] = type(e).__name__
+    try:
+        data["hujan"] = baca_hujan(bila)
+    except Exception as e:
+        log(f"Hujan gagal ({type(e).__name__})")
+    data["met"] = baca_met(bila)
+    data["pps"] = baca_pps()
+    return data
+
+
+# ------------------------------------------------------------------ paparan
+def _jam(iso):
+    if not iso:
+        return "-"
+    d = dt.datetime.fromisoformat(iso).astimezone(MYT)
+    bah = "pagi" if d.hour < 12 else "tengah hari" if d.hour < 14 else "petang" if d.hour < 19 else "malam"
+    return f"{d.hour % 12 or 12}.{d.minute:02d} {bah}"
+
+
+def _tarikh(iso):
+    d = dt.datetime.fromisoformat(iso).astimezone(MYT)
+    return f"{HARI[d.weekday()]}, {d.day} {BULAN[d.month - 1]} {d.year}"
+
+
+def _masa_penuh(iso, rujukan):
+    if not iso:
+        return "-"
+    d, r = dt.datetime.fromisoformat(iso), dt.datetime.fromisoformat(rujukan)
+    return _jam(iso) if d.date() == r.date() else f"{_jam(iso)}, {d.day} {BULAN[d.month - 1][:3]}"
+
+
+def _mm(v):
+    return "-" if v is None else f"{v:.1f}"
+
+
+def _m(v):
+    return "-" if v is None else f"{v:.2f} m"
+
+
+e = html.escape
+
+
+def _kunci(s):
+    return s.get("kod") or f"{s.get('daerah')}|{s.get('nama')}"
+
+
+def gabung_sejarah(data, lama):
+    """Simpan bacaan 24 jam lalu setiap stesen (dari data.json kemas kini sebelumnya) untuk trend dan graf."""
+    kini = dt.datetime.fromisoformat(data["dikemas_kini"])
+    sej = {}
+    if isinstance(lama, dict):
+        for k, v in (lama.get("sejarah") or {}).items():
+            if isinstance(v, list):
+                sej[k] = [x for x in v if isinstance(x, list) and len(x) == 2]
+        for s in lama.get("sungai") or []:
+            if s.get("masa") and s.get("paras") is not None:
+                sej.setdefault(_kunci(s), []).append([s["masa"], s["paras"]])
+    for s in data.get("sungai") or []:
+        if s.get("masa") and s.get("paras") is not None:
+            sej.setdefault(_kunci(s), []).append([s["masa"], s["paras"]])
+    out = {}
+    for k, v in sej.items():
+        ikut = {}
+        for m, p in v:
+            try:
+                t = dt.datetime.fromisoformat(m)
+            except (TypeError, ValueError):
+                continue
+            if kini - t <= dt.timedelta(hours=24) and isinstance(p, (int, float)):
+                ikut[t.isoformat(timespec="minutes")] = p
+        if ikut:
+            out[k] = sorted(ikut.items())[-100:]
+    data["sejarah"] = {k: [list(x) for x in v] for k, v in out.items()}
+
+
+def _trend(s, sej):
+    """Perubahan paras berbanding bacaan kira-kira sejam sebelum bacaan terkini."""
+    v = sej.get(_kunci(s)) or []
+    if len(v) < 2 or not s.get("masa") or s.get("paras") is None:
+        return None
+    akhir = dt.datetime.fromisoformat(s["masa"])
+    calon = [(dt.datetime.fromisoformat(m), p) for m, p in v if dt.datetime.fromisoformat(m) <= akhir - dt.timedelta(minutes=45)]
+    if not calon:
+        return None
+    t, p = calon[-1]
+    jam = (akhir - t).total_seconds() / 3600
+    if jam > 3:
+        return None
+    return s["paras"] - p, jam
+
+
+def _graf(s, sej):
+    v = [(dt.datetime.fromisoformat(m), p) for m, p in (sej.get(_kunci(s)) or [])]
+    if len(v) < 3:
+        return ""
+    t0, t1 = v[0][0], v[-1][0]
+    if (t1 - t0) < dt.timedelta(hours=1):
+        return ""
+    had = [(k, s[k]) for k in ("waspada", "amaran", "bahaya") if s.get(k) is not None]
+    nilai = [p for _, p in v] + [h for _, h in had]
+    lo, hi = min(nilai), max(nilai)
+    pad = max(0.1, (hi - lo) * 0.12)
+    lo, hi = lo - pad, hi + pad
+    W, H = 300, 90
+    x = lambda t: (t - t0).total_seconds() / max(1, (t1 - t0).total_seconds()) * W
+    y = lambda p: H - (p - lo) / (hi - lo) * H
+    garis = "".join(f'<line x1="0" x2="{W}" y1="{y(h):.1f}" y2="{y(h):.1f}" class="g-{k}"/>' for k, h in had)
+    titik = " ".join(f"{x(t):.1f},{y(p):.1f}" for t, p in v)
+    jam = round((t1 - t0).total_seconds() / 3600)
+    return (f'<figure class="graf"><svg viewBox="0 0 {W} {H}" preserveAspectRatio="none" role="img" '
+            f'aria-label="Paras air dalam {jam} jam yang lalu">{garis}<polyline points="{titik}"/></svg>'
+            f'<figcaption><span>{jam} jam yang lalu</span><span>Pukul {e(_jam(s["masa"]))}</span></figcaption></figure>')
+
+
+def _tolok(s):
+    """Bar mendatar: zon normal, waspada, amaran, bahaya dengan penanda paras semasa."""
+    had = [(k, s[k]) for k in ("waspada", "amaran", "bahaya") if s.get(k) is not None]
+    if s.get("paras") is None or not had:
+        return ""
+    nilai = [h for _, h in had] + [s["paras"]] + ([s["normal"]] if s.get("normal") is not None else [])
+    lo, hi = min(nilai), max(nilai)
+    pad = max(0.25, (hi - lo) * 0.18)
+    lo, hi = lo - pad, hi + pad
+    pc = lambda v: max(0.0, min(100.0, (v - lo) / (hi - lo) * 100))
+    # zon di antara dua paras mengambil status paras bawahnya; di bawah paras pertama: normal jika paras pertama ialah waspada
+    zon, mula = [], 0.0
+    bawah = "normal" if had[0][0] == "waspada" else "tiada"
+    for k, h in had:
+        zon.append(f'<i class="z-{bawah}" style="left:{mula:.1f}%;width:{pc(h) - mula:.1f}%"></i>')
+        mula, bawah = pc(h), k
+    zon.append(f'<i class="z-{bawah}" style="left:{mula:.1f}%;width:{100 - mula:.1f}%"></i>')
+    tanda = "".join(f'<b style="left:{pc(h):.1f}%"><span>{LABEL[k]} {h:.2f}</span></b>' for k, h in had)
+    return (f'<div class="tolok" role="img" aria-label="Paras {s["paras"]:.2f} m berbanding dengan paras rasmi">'
+            f'{"".join(zon)}{tanda}<em style="left:{pc(s["paras"]):.1f}%"></em></div>')
+
+
+def _kad_stesen(s, kini, sej):
+    lama = s["masa"] and (dt.datetime.fromisoformat(kini) - dt.datetime.fromisoformat(s["masa"])
+                          > dt.timedelta(hours=BACAAN_LAMA_JAM))
+    aras = s["aras"] or "luar"
+    jarak = ""
+    if s["paras"] is not None and s.get("bahaya"):
+        beza = s["bahaya"] - s["paras"]
+        jarak = (f"<strong>{beza:.2f} m</strong> di bawah paras bahaya" if beza > 0
+                 else f"<strong>{-beza:.2f} m</strong> melepasi paras bahaya")
+    tr = _trend(s, sej)
+    trend = ""
+    if tr:
+        d, j = tr
+        arah = "naik" if d > 0.02 else "turun" if d < -0.02 else "stabil"
+        teks = {"naik": f"Naik {d:.2f} m", "turun": f"Turun {-d:.2f} m", "stabil": "Stabil"}[arah]
+        trend = f'<p class="trend {arah}">{teks} sejak pukul {_jam((dt.datetime.fromisoformat(s["masa"]) - dt.timedelta(hours=j)).isoformat())}</p>'
+    return f"""<article class="stesen {aras}">
+  <header><span class="label">{LABEL[s['aras']]}</span><span class="paras">{_m(s['paras'])}</span></header>
+  <h3>{e(s['nama'])}</h3>
+  <p class="lokasi">{e(_lokasi(s))}</p>
+  {_tolok(s)}
+  {f'<p class="jarak">{jarak}</p>' if jarak else ''}
+  {trend}
+  {_graf(s, sej)}
+  <p class="masa{' lama' if lama else ''}">Bacaan pada pukul {e(_masa_penuh(s['masa'], kini))}{' (bacaan lama)' if lama else ''}</p>
+</article>"""
+
+
+def _ikon(teks):
+    t = (teks or "").lower()
+    if "petir" in t:
+        return "ribut"
+    if "tiada hujan" in t:
+        return "cerah"
+    if "hujan" in t:
+        return "hujan"
+    if "jerebu" in t or "berawan" in t:
+        return "awan"
+    return "cerah" if t else "awan"
+
+
+IKON_SVG = """<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-awan" viewBox="0 0 48 48"><path class="awan" d="M14 36h22a8 8 0 0 0 0-16 11 11 0 0 0-21-2 9 9 0 0 0-1 18z"/></symbol>
+<symbol id="i-cerah" viewBox="0 0 48 48"><circle class="matahari" cx="24" cy="24" r="9"/><g class="sinar"><path d="M24 6v6M24 36v6M6 24h6M36 24h6M11 11l4 4M33 33l4 4M37 11l-4 4M15 33l-4 4"/></g></symbol>
+<symbol id="i-hujan" viewBox="0 0 48 48"><path class="awan" d="M14 30h22a8 8 0 0 0 0-16 11 11 0 0 0-21-2 9 9 0 0 0-1 18z"/><g class="titis"><path d="M17 34l-2 6M25 34l-2 6M33 34l-2 6"/></g></symbol>
+<symbol id="i-ribut" viewBox="0 0 48 48"><path class="awan gelap" d="M14 28h22a8 8 0 0 0 0-16 11 11 0 0 0-21-2 9 9 0 0 0-1 18z"/><path class="kilat" d="M25 26l-6 10h5l-3 9 9-12h-5l3-7z"/></symbol>
+</svg>"""
+
+PANDUAN = [
+    ("waspada", "Waspada", "Paras air sungai sedang meningkat. Banjir belum dijangka berlaku, tetapi ikuti perkembangan terkini.",
+     ["Pantau laman ini dan saluran berita rasmi.",
+      "Sediakan beg kecemasan yang berisi dokumen penting, ubat-ubatan, lampu suluh dan pengecas telefon.",
+      "Alihkan barang berharga dan kenderaan ke tempat yang lebih tinggi."]),
+    ("amaran", "Amaran", "Banjir mungkin berlaku di kawasan rendah yang berhampiran dengan sungai.",
+     ["Bersedia untuk berpindah pada bila-bila masa.", "Jauhi tebing sungai, longkang dan parit.",
+      "Jangan meredah air banjir, sama ada dengan berjalan kaki atau dengan memandu kenderaan."]),
+    ("bahaya", "Bahaya", "Banjir sedang berlaku atau hampir berlaku. Utamakan keselamatan nyawa.",
+     ["Berpindah segera ke PPS yang dibuka apabila diarahkan.",
+      "Matikan suis utama elektrik dan tutup injap gas sebelum keluar, jika keadaan selamat.",
+      "Hubungi 999 jika anda atau orang lain berada dalam bahaya."]),
+]
+
+
+def _bil(n):
+    """Nombor satu hingga sepuluh ditulis dengan perkataan dalam ayat."""
+    return ["sifar", "satu", "dua", "tiga", "empat", "lima", "enam", "tujuh", "lapan", "sembilan", "sepuluh"][n] if 0 <= n <= 10 else str(n)
+
+
+def _slug(t):
+    return re.sub(r"[^a-z0-9]+", "-", (t or "").lower()).strip("-") or "lain"
+
+
+def jana_html(data, contoh=None):
+    kini = data["dikemas_kini"]
+    sungai = data["sungai"]
+    sej = data.get("sejarah") or {}
+    kira = {k: sum(1 for s in sungai if (s["aras"] or "luar") == k) for k in ARAS + ["luar"]}
+    # paling teruk dahulu; dalam status sama, yang paling hampir paras bahaya dahulu
+    naik = sorted([s for s in sungai if s["aras"] in ("waspada", "amaran", "bahaya")],
+                  key=lambda s: (-ARAS.index(s["aras"]), (s.get("bahaya") or 99) - (s["paras"] or 0), s["nama"]))
+    met = data.get("met") or {}
+    amaran_met = met.get("amaran") or []
+    tahap = next((k for k in ("bahaya", "amaran", "waspada") if kira[k]), "normal")
+
+    # --- tajuk utama: dapatan, bukan label
+    atas = [s for s in naik if s["aras"] == tahap]
+    if tahap == "normal":
+        tajuk = "Semua sungai di Selangor berada pada paras normal"
+    elif len(atas) == 1:
+        s = atas[0]
+        tajuk = f"{s['nama']} pada paras {LABEL[tahap].lower()}"
+    else:
+        tajuk = f"{_bil(len(atas)).capitalize()} stesen sungai pada paras {LABEL[tahap].lower()}"
+    lain = []
+    for k in ("amaran", "waspada"):
+        if k != tahap and ARAS.index(k) < ARAS.index(tahap) and kira[k]:
+            lain.append(f"{_bil(kira[k]).capitalize()} stesen lain pada paras {LABEL[k].lower()}")
+    if tahap != "normal" and len(atas) == 1 and atas[0].get("sungai"):
+        lain.insert(0, f"{atas[0]['sungai']}, {atas[0]['daerah']}")
+    if amaran_met:
+        lain.append(f"MetMalaysia mengeluarkan {_bil(len(amaran_met))} amaran cuaca bagi Selangor")
+    elif met.get("amaran_ok"):
+        lain.append("Tiada amaran cuaca MetMalaysia yang aktif")
+    sub = ". ".join(lain) + ("." if lain else "")
+    utama = atas[0] if atas else None
+
+    # --- skala kiraan
+    # hanya tahap yang melebihi paras normal (permintaan Cloud: tanpa Normal dan Luar talian)
+    jumlah = max(1, kira["bahaya"] + kira["amaran"] + kira["waspada"])
+    skala = "".join(
+        f'<li class="{k}"><span>{LABEL[k]}</span><b>{kira[k]}</b>'
+        f'<i style="width:{max(2, kira[k] / jumlah * 100) if kira[k] else 0:.1f}%"></i></li>'
+        for k in ("bahaya", "amaran", "waspada"))
+
+    # --- daerah
+    ikut_daerah = {}
+    for s in sungai:
+        ikut_daerah.setdefault(s["daerah"] or "Lain-lain", []).append(s)
+    nama_daerah = sorted(set(DAERAH_SELANGOR) | set(ikut_daerah))
+    jubin = []
+    for d in nama_daerah:
+        ss = ikut_daerah.get(d, [])
+        t = next((k for k in ("bahaya", "amaran", "waspada") if any(s["aras"] == k for s in ss)), "normal" if ss else "luar")
+        n = sum(1 for s in ss if s["aras"] in ("waspada", "amaran", "bahaya"))
+        kosong = "Tiada dalam data contoh" if contoh else "Tiada data"
+        ket = (f"{n} stesen melebihi paras normal" if n else "Semua stesen pada paras normal") if ss else kosong
+        pautan = ("#d-" + _slug(d)) if n else "#semua"
+        jubin.append(f'<a class="daerah {t}" href="{pautan}"><span class="tahap">{LABEL[t] if t != "luar" else kosong}</span>'
+                     f'<strong>{e(d)}</strong><small>{e(ket)}</small></a>')
+
+    # --- peta (hanya jika data JPS ada koordinat)
+    titik = [{"n": s["nama"], "k": s.get("kod") or "", "a": s["aras"] or "luar", "p": s["paras"],
+              "y": s["lat"], "x": s["lon"]} for s in sungai if s.get("lat") is not None and s.get("lon") is not None]
+    peta_html, peta_js = "", ""
+    if titik:
+        peta_html = '<div id="peta" role="img" aria-label="Peta stesen paras air Selangor"></div>'
+        peta_js = ("<script src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'></script><script>{"
+                   f"const T={json.dumps(titik, ensure_ascii=False)};"
+                   "const W={bahaya:'#d4351c',amaran:'#f47738',waspada:'#ffdd00',normal:'#00703c',luar:'#8a9499'};"
+                   "const m=L.map('peta',{scrollWheelZoom:false}).setView([3.2,101.45],9);"
+                   "L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:15,attribution:'&copy; OpenStreetMap'}).addTo(m);"
+                   "const z=o=>({bahaya:4,amaran:3,waspada:2,normal:1,luar:0})[o.a];"
+                   "T.sort((a,b)=>z(a)-z(b)).forEach(o=>{const c=L.circleMarker([o.y,o.x],{radius:z(o)>1?9:5,color:'#0b0c0c',weight:1,"
+                   "fillColor:W[o.a],fillOpacity:.95}).addTo(m);const d=document.createElement('div');"
+                   "d.textContent=o.n+(o.k?' (kod '+o.k+')':'')+': '+(o.p==null?'tiada bacaan':o.p.toFixed(2)+' m');c.bindPopup(d);});"
+                   "}</script>")
+
+    # --- amaran dan ramalan MET
+    if amaran_met:
+        met_amaran = "".join(
+            f"<article class='met-amaran'><h3>{e(a['tajuk'])}</h3>"
+            f"<p class='kecil'>Berkuat kuasa{' dari pukul ' + e(_masa_penuh(a['mula'], kini)) if a.get('mula') else ''}"
+            f"{' hingga pukul ' + e(_masa_penuh(a['tamat'], kini)) if a.get('tamat') else ''}</p>"
+            f"{('<p>' + e(a['teks'][:500]) + '</p>') if a.get('teks') else ''}</article>" for a in amaran_met)
+    elif met.get("amaran_ok"):
+        met_amaran = "<p class='tenang'>Tiada amaran cuaca MetMalaysia yang aktif bagi Selangor.</p>"
+    else:
+        met_amaran = "<p class='kecil'>Amaran MetMalaysia tidak dapat diperoleh semasa kemas kini ini.</p>"
+    ramalan = met.get("ramalan") or []
+    if ramalan:
+        def sel(v):
+            return f'<svg class="ikon"><use href="#i-{_ikon(v)}"/></svg>' if v else ""
+        ada_bahagian = any(r.get("pagi") or r.get("petang") or r.get("malam") for r in ramalan)
+        baris = []
+        for r in ramalan:
+            suhu = f"{r['min']}–{r['maks']}°C" if r.get("min") is not None and r.get("maks") is not None else ""
+            if ada_bahagian:
+                bah = "".join(f"<td>{sel(r.get(b))}<span>{e(r.get(b) or '-')}</span></td>" for b in ("pagi", "petang", "malam"))
+            else:
+                bah = f"<td>{sel(r['ringkas'])}<span>{e(r['ringkas'] or '-')}</span></td><td>{e(r.get('bila') or '')}</td>"
+            baris.append(f"<tr><th scope='row'>{e(r['daerah'])}</th>{bah}<td class='n'>{e(suhu)}</td></tr>")
+        kepala = ("<th>Pagi</th><th>Petang</th><th>Malam</th>" if ada_bahagian else "<th>Ramalan</th><th>Waktu</th>")
+        met_ramalan = (f"<div class='jadual'><table class='stack ramalan'><thead><tr><th>Daerah</th>{kepala}<th>Suhu</th></tr></thead>"
+                       f"<tbody>{''.join(baris)}</tbody></table></div>"
+                       "<p class='kecil'>Ramalan ialah jangkaan untuk hari ini, bukan hujan yang sedang turun.</p>")
+    else:
+        met_ramalan = "<p class='kecil'>Ramalan MetMalaysia tidak dapat diperoleh semasa kemas kini ini.</p>"
+
+    # --- hujan
+    hujan = data.get("hujan")
+    if data.get("hujan_nota"):
+        hujan_html = f"<p class='tenang'>{e(data['hujan_nota'])}</p>"
+    elif hujan is None:
+        hujan_html = "<p class='kecil'>Data hujan tidak dapat diperoleh semasa kemas kini ini.</p>"
+    else:
+        semasa = [h for h in hujan if h["sejam"] is not None]
+        ada = sorted([h for h in semasa if h["sejam"] > 0], key=lambda h: -h["sejam"])
+        lebat = [h for h in ada if h["sejam"] >= HUJAN_LEBAT_MM]
+        if ada:
+            puncak = max(HUJAN_LEBAT_MM * 1.25, ada[0]["sejam"])
+            bar = "".join(
+                f"<li class='{'lebat' if h['sejam'] >= HUJAN_LEBAT_MM else ''}'><span class='nm'>{e(h['nama'])}"
+                f"<small>{e(h['daerah'])}</small></span><span class='br'><i style='width:{h['sejam'] / puncak * 100:.1f}%'></i></span>"
+                f"<b>{h['sejam']:.1f} mm</b></li>" for h in ada[:15])
+            hujan_html = (f"<p class='ringkas'><strong>{len(ada)}</strong> daripada {len(semasa)} stesen mencatatkan hujan dalam sejam yang lalu"
+                          f"{'; <strong>' + str(len(lebat)) + '</strong> stesen mencatatkan hujan lebat (31 mm atau lebih)' if lebat else ''}.</p>"
+                          f"<ol class='hujan' style='--had:{HUJAN_LEBAT_MM / puncak * 100:.1f}%'>{bar}</ol>"
+                          f"<p class='kecil'>Garis putus-putus menandakan 31 mm sejam, iaitu had hujan lebat."
+                          f"{' Senarai ini menunjukkan 15 stesen dengan bacaan tertinggi.' if len(ada) > 15 else ''}</p>")
+        else:
+            hujan_html = f"<p class='tenang'>Tiada hujan dicatatkan dalam sejam yang lalu di {len(semasa)} stesen hujan di Selangor.</p>"
+
+    # --- PPS
+    pps = data.get("pps")
+    if pps:
+        jm, jk = sum(p["mangsa"] for p in pps), sum(p["keluarga"] for p in pps)
+        baris = "".join(f"<tr><td>{e(p['nama'])}</td><td>{e(p['daerah'])}</td><td class='n'>{p['keluarga']}</td>"
+                        f"<td class='n'>{p['mangsa']}</td></tr>" for p in pps)
+        pps_html = (f"<div class='angka'><div><b>{len(pps)}</b><span>PPS dibuka</span></div><div><b>{jk}</b><span>keluarga</span></div>"
+                    f"<div><b>{jm}</b><span>mangsa</span></div></div><div class='jadual'><table class='stack'><thead><tr>"
+                    "<th>PPS</th><th>Daerah</th><th>Keluarga</th><th>Mangsa</th></tr></thead>"
+                    f"<tbody>{baris}</tbody></table></div>")
+    elif pps == []:
+        pps_html = "<p class='tenang'>Tiada PPS yang dibuka di Selangor.</p>"
+    else:
+        pps_html = ("<p>Senarai PPS belum dapat dipaparkan di laman ini. Sila semak PPS yang dibuka di laman "
+                    "<a href='https://infobencanajkmv2.jkm.gov.my/landing/'>InfoBencana JKM</a>.</p>")
+
+    # --- semua stesen
+    # hanya Bahaya, Amaran, Waspada (permintaan Cloud); daerah paling terkesan dahulu
+    TAHAP3 = ("bahaya", "amaran", "waspada")
+    blok = []
+    terkesan = {d: [s for s in v if s["aras"] in TAHAP3] for d, v in ikut_daerah.items()}
+    terkesan = {d: v for d, v in terkesan.items() if v}
+    def _berat(d):
+        v = terkesan[d]
+        return tuple(-sum(1 for s in v if s["aras"] == k) for k in TAHAP3) + (d,)
+    for d in sorted(terkesan, key=_berat):
+        ss = sorted(terkesan[d], key=lambda s: (TAHAP3.index(s["aras"]), s["nama"]))
+        tinggi = ss[0]["aras"]
+        baris = "".join(
+            f"<tr><td><strong>{e(s['nama'])}</strong>{('<br><span class=kecil>' + e(_lokasi(s, False)) + '</span>') if _lokasi(s, False) else ''}</td>"
+            f"<td><span class='titik {s['aras'] or 'luar'}'></span>{LABEL[s['aras']]}</td><td class='n'>{_m(s['paras'])}</td>"
+            f"<td class='n'>{_m(s['bahaya'])}</td><td>{e(_masa_penuh(s['masa'], kini))}</td></tr>" for s in ss)
+        blok.append(f"<details id='d-{_slug(d)}'{' open' if tinggi else ''}><summary><span>{e(d)}</span><span class='kecil'>{len(ss)} stesen"
+                    f"{(' · ' + LABEL[tinggi]) if tinggi else ''}</span></summary><div class='jadual'><table class='stack'><thead><tr>"
+                    "<th>Stesen</th><th>Status</th><th>Paras air</th><th>Paras bahaya</th><th>Masa bacaan</th></tr></thead>"
+                    f"<tbody>{baris}</tbody></table></div></details>")
+
+    ralat = ""
+    if data.get("sungai_ralat"):
+        ralat = "<p class='ralat'>Data paras air JPS Selangor tidak dapat diperoleh semasa kemas kini ini. Sila semak laman JPS Selangor secara terus.</p>"
+    elif data.get("sungai_gagal_daerah"):
+        ralat = f"<p class='ralat'>Data bagi daerah {e(', '.join(data['sungai_gagal_daerah']))} tidak dapat diperoleh semasa kemas kini ini.</p>"
+
+    kad = "".join(_kad_stesen(s, kini, sej) for s in naik) or "<p class='tenang'>Tiada stesen yang melepasi paras waspada.</p>"
+    panduan = "".join(
+        f"<article class='panduan {k}{' kini' if k == tahap else ''}'><h3><span class='titik {k}'></span>{t}</h3><p>{e(m)}</p>"
+        f"<ul>{''.join('<li>' + e(x) + '</li>' for x in senarai)}</ul></article>" for k, t, m, senarai in PANDUAN)
+    contoh_html = f"<p class='contoh'>{e(contoh)}</p>" if contoh else ""
+    teks_putih = tahap in ("bahaya", "normal")
+
+    return f"""<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="300">
+<title>Pantau Banjir Selangor</title>
+<meta name="claude:search" content="Laman pemantauan banjir Selangor dalam bahasa Melayu, gaya laman amaran banjir kerajaan UK dan AS. Jalur status berwarna di atas, jubin daerah, kad stesen dengan tolok paras air berbanding dengan paras waspada, amaran dan bahaya rasmi, amaran dan ramalan MetMalaysia, hujan dalam sejam yang lalu, PPS dan panduan tindakan.">
+<meta name="description" content="Paras air sungai, hujan, amaran MetMalaysia dan PPS di Selangor, dikemas kini setiap 15 minit daripada sumber rasmi.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+{'<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">' if titik else ''}
+<style>
+:root{{color-scheme:light dark;--bg:light-dark(#fff,#111314);--alt:light-dark(#f3f2f1,#1b1e20);--ink:light-dark(#0b0c0c,#eef0f1);
+--lembut:light-dark(#505a5f,#a9b2b7);--garis:light-dark(#b1b4b6,#3a4044);--biru:light-dark(#1d70b8,#7cb7ec);
+--bahaya:#d4351c;--amaran:#f47738;--waspada:#ffdd00;--normal:#00703c;--luar:#8a9499}}
+:root[data-theme=light]{{color-scheme:light}}:root[data-theme=dark]{{color-scheme:dark}}
+*{{box-sizing:border-box;min-width:0}}
+body{{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Public Sans",system-ui,"Segoe UI",Arial,sans-serif;overflow-x:clip}}
+a{{color:var(--biru)}}a:focus-visible,summary:focus-visible{{outline:3px solid #ffdd00;outline-offset:2px;background:#ffdd00;color:#0b0c0c}}
+.band{{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}}
+.lebar{{max-width:1240px;margin:0 auto}}
+.top{{background:#0b0c0c;color:#fff;padding:14px max(5vw,16px) 0}}
+.top .lebar{{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 24px;padding-bottom:12px;border-bottom:8px solid var(--biru)}}
+.jenama{{display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px;color:#fff;text-decoration:none}}
+.jenama svg{{flex:none;width:34px;height:34px}}.top p{{margin:0;color:#d5dadc;font-size:15px}}.top p b{{color:#fff}}
+nav.scroll{{display:flex;gap:4px 22px;overflow-x:auto;max-width:1240px;margin:0 auto;padding:10px 0 12px;font-size:15px}}
+nav.scroll a{{flex:none;color:#fff;text-decoration:none;font-weight:600;padding:4px 0}}nav.scroll a:hover{{text-decoration:underline}}
+.hero{{background:var(--h);color:var(--ht)}}
+.hero.bahaya{{--h:var(--bahaya);--ht:#fff}}.hero.amaran{{--h:var(--amaran);--ht:#0b0c0c}}.hero.waspada{{--h:var(--waspada);--ht:#0b0c0c}}.hero.normal{{--h:var(--normal);--ht:#fff}}
+.hero .lebar{{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:start}}
+.pil{{display:inline-block;background:#0b0c0c;color:#fff;font-weight:800;padding:4px 12px;font-size:15px}}
+.hero h1{{overflow-wrap:break-word;font-size:clamp(30px,5vw,52px);line-height:1.05;margin:14px 0 12px;font-weight:800;letter-spacing:-.01em}}
+.hero .sub{{font-size:clamp(18px,2vw,21px);margin:0 0 18px;max-width:38em}}
+.kecemasan{{display:flex;gap:14px;align-items:center;width:fit-content;max-width:100%;background:#0b0c0c;color:#fff;padding:12px 16px;margin:0;font-weight:600;line-height:1.35}}
+.kecemasan b{{flex:none;font-size:30px;line-height:1;padding-right:14px;border-right:2px solid #ffffff55}}
+.utama{{background:var(--bg);color:var(--ink);padding:18px 20px;border:4px solid #0b0c0c}}
+.utama .paras-besar{{font-size:clamp(44px,7vw,72px);font-weight:800;line-height:1}}
+.utama h2{{margin:6px 0 2px;font-size:20px}}.utama .tolok{{margin-inline:0}}.utama p{{margin:4px 0}}
+.skala{{list-style:none;margin:14px 0 0;padding:14px 20px;display:grid;gap:6px;background:var(--bg);color:var(--ink);border:4px solid #0b0c0c}}
+.skala li{{display:grid;grid-template-columns:8.5em 2.5em minmax(0,1fr);align-items:center;gap:10px;font-weight:600}}
+.skala b{{text-align:right;font-size:20px}}.skala i{{display:block;height:14px;background:currentColor;min-width:0}}
+.skala .bahaya i{{color:var(--bahaya)}}.skala .amaran i{{color:var(--amaran)}}.skala .waspada i{{color:var(--waspada)}}.skala .normal i{{color:var(--normal)}}.skala .luar i{{color:var(--luar)}}
+.contoh{{background:#1d70b8;color:#fff;margin:0;padding:12px max(5vw,16px);font-weight:600}}
+.ralat,.basi{{background:#fff7bf;color:#0b0c0c;border-left:10px solid #0b0c0c;padding:12px 16px;margin:0 0 16px;font-weight:600}}
+section.alt{{background:var(--alt)}}
+h2.bahagian{{font-size:clamp(26px,3vw,36px);line-height:1.1;margin:0 0 6px;font-weight:800}}
+.intro{{margin:0 0 22px;color:var(--lembut);max-width:46em}}
+.daerah-grid{{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:10px}}
+a.daerah{{display:grid;gap:2px;padding:14px 16px 16px;background:var(--bg);color:var(--ink);text-decoration:none;border:1px solid var(--garis);border-top:10px solid var(--luar);min-height:112px}}
+a.daerah:hover strong{{text-decoration:underline}}a.daerah strong{{font-size:20px}}a.daerah small{{color:var(--lembut);font-size:15px}}
+a.daerah .tahap{{font-size:14px;font-weight:800;text-transform:uppercase;letter-spacing:.02em}}
+a.daerah.bahaya{{border-top-color:var(--bahaya)}}a.daerah.amaran{{border-top-color:var(--amaran)}}a.daerah.waspada{{border-top-color:var(--waspada)}}a.daerah.normal{{border-top-color:var(--normal)}}
+#peta{{height:min(62vh,520px);margin-bottom:18px;border:1px solid var(--garis)}}
+.grid{{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}}
+.stesen{{background:var(--bg);border:1px solid var(--garis);display:flex;flex-direction:column}}
+.stesen header{{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--luar);color:#0b0c0c}}
+.stesen.bahaya header{{background:var(--bahaya);color:#fff}}.stesen.amaran header{{background:var(--amaran)}}.stesen.waspada header{{background:var(--waspada)}}
+.stesen .label{{font-weight:800;text-transform:uppercase;font-size:15px}}.stesen .paras{{flex:none;font-weight:800;font-size:26px}}
+.stesen h3{{margin:12px 14px 0;font-size:20px;line-height:1.2}}.stesen p{{margin:4px 14px}}
+.lokasi{{color:var(--lembut);font-size:15px}}.jarak{{font-size:16px}}
+.masa{{color:var(--lembut);font-size:14px;margin-top:auto!important;padding:10px 0 14px}}.masa.lama{{color:var(--bahaya)}}
+.trend{{font-weight:600}}.trend.naik{{color:var(--bahaya)}}.trend.turun{{color:var(--normal)}}
+.trend.naik::before{{content:"▲ "}}.trend.turun::before{{content:"▼ "}}
+.tolok{{position:relative;height:22px;margin:34px 14px 30px}}
+.tolok i{{position:absolute;top:0;bottom:0}}.tolok .z-tiada{{background:light-dark(#dee0e2,#2c3235)}}.tolok .z-normal{{background:#00703c33}}.tolok .z-waspada{{background:#ffdd0099}}.tolok .z-amaran{{background:#f4773899}}.tolok .z-bahaya{{background:#d4351c99}}
+.tolok b{{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);transform:translateX(-1px)}}
+.tolok b span{{position:absolute;top:28px;left:50%;transform:translateX(-50%);font-size:12px;font-weight:600;white-space:nowrap;color:var(--lembut)}}
+.tolok b:nth-of-type(2) span{{top:auto;bottom:28px}}
+.tolok em{{position:absolute;top:-7px;width:0;height:0;border:8px solid transparent;border-top:11px solid var(--ink);transform:translateX(-8px)}}
+.tolok em::after{{content:"";position:absolute;left:-1.5px;top:9px;width:3px;height:22px;background:var(--ink)}}
+.graf{{margin:8px 14px 0}}.graf svg{{width:100%;height:80px;display:block;background:var(--alt)}}
+.graf polyline{{fill:none;stroke:var(--ink);stroke-width:2.5;vector-effect:non-scaling-stroke}}
+.graf line{{stroke-width:1.5;stroke-dasharray:5 4;vector-effect:non-scaling-stroke}}.graf .g-waspada{{stroke:#b39b00}}.graf .g-amaran{{stroke:var(--amaran)}}.graf .g-bahaya{{stroke:var(--bahaya)}}
+.graf figcaption{{display:flex;justify-content:space-between;font-size:13px;color:var(--lembut)}}
+.dua{{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:clamp(20px,4vw,48px)}}
+h3.kecil-tajuk{{font-size:20px;margin:0 0 10px}}
+.met-amaran{{border-left:10px solid var(--amaran);background:var(--bg);padding:12px 16px;margin-bottom:12px}}.met-amaran h3{{margin:0 0 4px}}
+.tenang{{border-left:10px solid var(--normal);background:var(--bg);padding:12px 16px;margin:0 0 14px;font-weight:600}}
+.jadual{{overflow-x:auto}}table{{border-collapse:collapse;width:100%;font-size:16px}}
+th,td{{text-align:left;padding:10px 8px;border-bottom:1px solid var(--garis);vertical-align:top}}thead th{{font-weight:800}}
+td.n{{text-align:right;white-space:nowrap}}
+.ramalan td{{min-width:7em}}.ramalan td span{{display:block;font-size:15px}}
+.ikon{{width:34px;height:34px;display:block}}
+.awan{{fill:light-dark(#c9d2d8,#7d8a93)}}.awan.gelap{{fill:light-dark(#6b7780,#58646c)}}.matahari{{fill:#ffbf47}}
+.sinar path,.titis path{{stroke-width:3;stroke-linecap:round}}.sinar path{{stroke:#ffbf47}}.titis path{{stroke:var(--biru)}}.kilat{{fill:#ffdd00;stroke:#0b0c0c;stroke-width:1}}
+.ringkas{{font-size:19px;margin:0 0 12px}}
+ol.hujan{{list-style:none;margin:0;padding:0;display:grid;gap:8px}}
+ol.hujan li{{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 5.5em;gap:10px;align-items:center}}
+ol.hujan .nm{{font-weight:600;font-size:15px;line-height:1.2}}ol.hujan small{{display:block;color:var(--lembut);font-weight:400}}
+ol.hujan .br{{position:relative;height:18px;background:var(--alt)}}ol.hujan .br i{{position:absolute;inset:0 auto 0 0;background:var(--biru)}}
+ol.hujan .br::after{{content:"";position:absolute;top:-4px;bottom:-4px;left:var(--had);border-left:2px dashed var(--bahaya)}}
+ol.hujan li.lebat .br i{{background:var(--bahaya)}}ol.hujan b{{text-align:right}}
+.angka{{display:flex;flex-wrap:wrap;gap:12px 36px;margin-bottom:14px}}.angka div{{flex:none}}.angka b{{display:block;font-size:44px;line-height:1;font-weight:800}}
+.panduan-grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px}}
+.panduan{{background:var(--bg);border:1px solid var(--garis);border-top:10px solid var(--luar);padding:14px 18px}}
+.panduan.waspada{{border-top-color:var(--waspada)}}.panduan.amaran{{border-top-color:var(--amaran)}}.panduan.bahaya{{border-top-color:var(--bahaya)}}
+.panduan.kini{{outline:4px solid var(--ink)}}.panduan h3{{margin:0 0 6px;font-size:22px}}.panduan ul{{padding-left:20px;margin:8px 0 0}}.panduan li{{margin-bottom:6px}}
+.titik{{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;background:var(--luar);border:1px solid #0b0c0c55;vertical-align:baseline}}
+.titik.normal{{background:var(--normal)}}.titik.waspada{{background:var(--waspada)}}.titik.amaran{{background:var(--amaran)}}.titik.bahaya{{background:var(--bahaya)}}
+details{{border-top:1px solid var(--garis)}}details:last-of-type{{border-bottom:1px solid var(--garis)}}
+summary{{cursor:pointer;padding:14px 0;display:flex;justify-content:space-between;gap:12px;font-weight:800;font-size:19px;min-height:44px}}
+summary .kecil{{flex:none;font-weight:400;text-align:right}}
+.kecil{{color:var(--lembut);font-size:15px}}
+footer{{background:#0b0c0c;color:#d5dadc;font-size:15px}}footer a{{color:#fff}}footer p{{max-width:60em;margin:0 0 10px}}
+@media(max-width:860px){{.hero .lebar{{grid-template-columns:minmax(0,1fr)}}}}
+@media(max-width:600px){{body{{font-size:16px}}table{{font-size:15px}}ol.hujan li{{grid-template-columns:minmax(0,1fr) 5em}}ol.hujan .br{{grid-column:1/-1;grid-row:2}}
+.stack thead{{display:none}}.stack tr{{display:grid;padding-block:10px;border-bottom:1px solid var(--garis)}}.stack th,.stack td{{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}}
+.stack td::before,.stack th[scope=row]::before{{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--lembut);font-weight:400}}.stack td:empty{{display:none}}
+.ramalan td span{{display:inline}}.daerah-grid{{grid-template-columns:repeat(2,minmax(0,1fr))}}a.daerah{{min-height:0;padding:10px 12px 12px}}a.daerah strong{{font-size:17px}}a.daerah small{{font-size:14px}}.kecemasan b{{font-size:26px}}.stesen .paras{{font-size:22px}}.utama{{padding:14px 16px}}.skala{{padding:12px 14px}}.skala li{{grid-template-columns:7.5em 2em minmax(0,1fr)}}.top p{{font-size:14px}}.ramalan .ikon{{display:inline-block;width:24px;height:24px;vertical-align:middle;margin-right:6px}}}}
+@media(prefers-reduced-motion:reduce){{*{{scroll-behavior:auto}}}}
+</style>
+<script>new MutationObserver(()=>{{for(const c of document.querySelectorAll('.stack td:not([data-l]),.stack th[scope=row]:not([data-l])')){{let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}}}).observe(document,{{childList:true,subtree:true}})</script>
+</head>
+<body>
+{IKON_SVG}
+<div class="top">
+  <div class="lebar">
+    <a class="jenama" href="#"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3C14 12 8 18 8 25a12 12 0 0 0 24 0c0-7-6-13-12-22z" fill="#1d70b8"/><path d="M8 27c4-3 8 3 12 0s8 3 12 0v2a12 12 0 0 1-24 0z" fill="#fff"/></svg>Pantau Banjir Selangor</a>
+    <p>Dikemas kini pada pukul <b>{_jam(kini)}</b>, {_tarikh(kini)}. Laman ini dikemas kini setiap 15 minit.</p>
+  </div>
+  <nav class="scroll" aria-label="Bahagian laman">
+    <a href="#sungai">Melebihi paras normal</a><a href="#semua">Semua stesen</a><a href="#daerah">Daerah</a><a href="#cuaca">Cuaca dan hujan</a><a href="#pps">PPS</a><a href="#panduan">Apa yang perlu dilakukan</a>
+  </nav>
+</div>
+{contoh_html}
+<section class="band hero {tahap}">
+  <div class="lebar">
+    <div>
+      <p class="basi" id="basi" hidden>Data di laman ini tidak dikemas kini sejak lebih sejam yang lalu. Sila semak laman JPS Selangor secara terus.</p>
+      {ralat}
+      <span class="pil">{'Tiada amaran banjir' if tahap == 'normal' else 'Paras ' + LABEL[tahap]}</span>
+      <h1>{e(tajuk)}</h1>
+      <p class="sub">{e(sub)}</p>
+      <p class="kecemasan"><b>999</b><span>Dalam kecemasan atau terperangkap banjir? Hubungi 999 dan patuhi arahan pihak berkuasa.</span></p>
+    </div>
+    <div>
+      {f'''<div class="utama"><span class="kecil">Paling hampir dengan paras bahaya</span>
+        <div class="paras-besar">{_m(utama["paras"])}</div><h2>{e(utama["nama"])}</h2><p class="kecil">{e(_lokasi(utama))}</p>
+        {_tolok(utama)}<p class="kecil">Bacaan pada pukul {e(_masa_penuh(utama["masa"], kini))}</p></div>''' if utama else ''}
+      <ul class="skala" aria-label="Bilangan stesen mengikut status">{skala}</ul>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="sungai">
+  <div class="lebar">
+    <h2 class="bahagian">Stesen yang melebihi paras normal</h2>
+    <p class="intro">Penanda hitam menunjukkan paras air semasa berbanding dengan paras waspada, amaran dan bahaya rasmi JPS Selangor. Masa bacaan dinyatakan bagi setiap stesen.</p>
+    <div class="grid">{kad}</div>
+  </div>
+</section>
+
+<section class="band alt" id="semua">
+  <div class="lebar">
+    <h2 class="bahagian">Semua stesen paras air</h2>
+    <p class="intro">Stesen JPS Selangor pada paras bahaya, amaran dan waspada sahaja, disusun mengikut daerah yang paling terjejas. Stesen pada paras normal dan stesen luar talian tidak dipaparkan. Kod stesen dipaparkan di bawah nama stesen. Jika JPS tidak menyediakan kod, nombor ID stesen dipaparkan.</p>
+    {''.join(blok) or "<p class='tenang'>Tiada stesen pada paras waspada, amaran atau bahaya buat masa ini.</p>"}
+  </div>
+</section>
+
+<section class="band" id="daerah">
+  <div class="lebar">
+    <h2 class="bahagian">Status mengikut daerah</h2>
+    <p class="intro">Warna menunjukkan status tertinggi bagi setiap daerah. Tekan nama daerah untuk melihat stesen yang terjejas di daerah itu.</p>
+    {peta_html}
+    <div class="daerah-grid">{''.join(jubin)}</div>
+  </div>
+</section>
+
+<section class="band alt" id="cuaca">
+  <div class="lebar dua">
+    <div>
+      <h2 class="bahagian">Amaran dan ramalan cuaca</h2>
+      <p class="intro">Daripada MetMalaysia melalui data terbuka kerajaan.</p>
+      {met_amaran}
+      {met_ramalan}
+    </div>
+    <div>
+      <h2 class="bahagian">Hujan dalam sejam yang lalu</h2>
+      <p class="intro">Bacaan stesen hujan JPS di Selangor.</p>
+      {hujan_html}
+    </div>
+  </div>
+</section>
+
+<section class="band" id="pps">
+  <div class="lebar">
+    <h2 class="bahagian">Pusat pemindahan sementara</h2>
+    {pps_html}
+  </div>
+</section>
+
+<section class="band alt" id="panduan">
+  <div class="lebar">
+    <h2 class="bahagian">Apa yang perlu dilakukan</h2>
+    <p class="intro">Panduan umum mengikut status paras air sungai. Sentiasa patuhi arahan pihak berkuasa di kawasan anda.</p>
+    <div class="panduan-grid">{panduan}</div>
+  </div>
+</section>
+
+<footer class="band">
+  <div class="lebar">
+    <p>Sumber: paras air sungai daripada <a href="https://infobanjirjps.selangor.gov.my/index.html">JPS Selangor</a>;
+    hujan daripada <a href="https://publicinfobanjir.water.gov.my/?lang=en">JPS Malaysia (publicinfobanjir)</a>;
+    amaran dan ramalan cuaca MetMalaysia melalui <a href="https://data.gov.my/">data.gov.my</a>;
+    PPS daripada <a href="https://infobencanajkmv2.jkm.gov.my/landing/">InfoBencana JKM</a>.</p>
+    <p>Laman ini menyusun semula data rasmi untuk memudahkan rujukan. Jika terdapat perbezaan, rujuk laman rasmi dan patuhi arahan pihak berkuasa.
+    Data mentah: <a href="data.json">data.json</a>.</p>
+  </div>
+</footer>
+{peta_js}
+<script>{{if(!{"true" if contoh else "false"}){{const t=new Date("{kini}");if(Date.now()-t.getTime()>3600e3)document.getElementById("basi").hidden=false;}}}}</script>
+</body>
+</html>
+"""
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--keluar", default="_site")
+    p.add_argument("--contoh", help="fail JSON data simpanan untuk pratonton")
+    p.add_argument("--nota-contoh", default=None)
+    p.add_argument("--sejarah", help="data.json kemas kini sebelumnya (untuk trend dan graf 24 jam)")
+    a = p.parse_args()
+    if a.contoh:
+        with open(a.contoh, encoding="utf-8") as f:
+            data = json.load(f)
+    else:
+        data = kumpul()
+    if not data["sungai"] and data.get("sungai_ralat") and not a.contoh:
+        # jangan ganti laman yang ada dengan laman kosong; laman lama kekal dengan masa kemas kininya
+        log("Paras air tidak dapat dibaca; laman tidak dikemas kini")
+        return 1
+    lama = None
+    if a.sejarah and os.path.exists(a.sejarah):
+        try:
+            with open(a.sejarah, encoding="utf-8") as f:
+                lama = json.load(f)
+        except (OSError, ValueError):
+            log("Data sebelumnya tidak dapat dibaca; trend bermula semula")
+    gabung_sejarah(data, lama)
+    os.makedirs(a.keluar, exist_ok=True)
+    with open(os.path.join(a.keluar, "index.html"), "w", encoding="utf-8") as f:
+        f.write(jana_html(data, a.nota_contoh))
+    with open(os.path.join(a.keluar, "data.json"), "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=1)
+    log(f"Laman ditulis ke {a.keluar}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
