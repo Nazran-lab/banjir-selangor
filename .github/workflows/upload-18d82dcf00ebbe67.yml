@@ -1,0 +1,58 @@
+name: Siasat peta JPS (sementara)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  siasat:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Baca siren, paras air dan lajur hujan
+        run: |
+          cat > /tmp/siasat.py <<'PY'
+          import json, re, sys
+          sys.path.insert(0, ".")
+          import laman_banjir as L
+          H = L.JPS_HOST
+          B = "https://" + H + "/"
+          try:
+              t = L._ambil(B + "jpsFunction/map2.js", H, 60, B, jenis="html")
+              for m in re.finditer(r"Siren", t):
+                  print("[map2 siren]", repr(t[max(0, m.start()-60):m.end()+420]))
+          except Exception as e:
+              print("map2 gagal", type(e).__name__)
+          try:
+              url = L.PIB + "/wp-content/themes/shapely/agency/searchresultrainfall.php?state=SEL&district=ALL&station=ALL&lang=en"
+              t = L._ambil(url, L.PIB_HOST, 60, L.PIB + "/hujan/data-hujan/?state=SEL&lang=en", jenis="html")
+              for m in re.finditer(r"<th[^>]*>(.*?)</th>", t, re.S | re.I):
+                  print("PIB TH", re.sub(r"<[^>]+>|\s+", " ", m.group(1)).strip())
+              for r in L._jadual(t)[:3]:
+                  print("PIB BARIS", r)
+          except Exception as e:
+              print("PIB gagal", type(e).__name__)
+          for k in ("StationSirens", "StationRiverLevels"):
+              try:
+                  d = L._ambil(L.JPS_API + "/" + k, H, 150, B)
+              except Exception as e:
+                  print("CUBA", k, "->", type(e).__name__, e); continue
+              x = d
+              if isinstance(x, dict):
+                  print("dict kunci", list(x.keys())[:20])
+                  x = next((v for v in x.values() if isinstance(v, list)), [])
+              x = [r for r in x if isinstance(r, dict)]
+              ada = [r for r in x if r.get("latitude") not in (None, "-", "") and r.get("longitude") not in (None, "-", "")]
+              print("CUBA", k, "jumlah", len(x), "ada koordinat", len(ada))
+              if x:
+                  print("KUNCI", k, sorted(x[0].keys()))
+              for r in (ada or x)[:3]:
+                  print("CONTOH", k, json.dumps(r, ensure_ascii=False)[:700])
+              st = {}
+              for r in x:
+                  st[str(r.get("status"))] = st.get(str(r.get("status")), 0) + 1
+              print("STATUS", k, st)
+          PY
+          python3 -u /tmp/siasat.py
