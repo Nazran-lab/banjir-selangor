@@ -1,5 +1,5 @@
 # Beza waktu air pasang Klang dan puncak paras JPS Selangor
-Dijana 24/12 08:14. Data JPS Selangor dikemas kini 24/12 07:57.
+Dijana 24/12 08:17. Data JPS Selangor dikemas kini 24/12 07:57.
 Lewat = anggaran waktu puncak stesen tolak waktu air pasang (minit; negatif = lebih awal). Naik = beza paras dari surut sebelumnya (m).
 Bacaan JPS setiap 45-75 minit; waktu puncak dianggar dengan lengkung melalui 3 bacaan, jadi masih boleh tersasar sekitar 15-30 minit.
 
@@ -53,8 +53,8 @@ Bacaan JPS setiap 45-75 minit; waktu puncak dianggar dengan lengkung melalui 3 b
 - Tugu Keris, Klang (Klang): puncak 2.18 m sekitar 07:03 (bacaan 06:45), lewat +74 min, naik 0.39 m
 - Hilir Sungai Sepang Kecil (Kuala Langat): puncak 1.917 m sekitar 06:51 (bacaan 06:45), lewat +62 min, naik 2.156 m
 - JPS Kuala Langat Sungai Manggis (Kuala Langat): masih naik, 2.298 m pada 07:45 (belum lengkap)
-- Kampung Kundang (Kuala Langat): puncak 1.92 m sekitar 06:23 (bacaan 06:45), lewat +34 min, naik 0.35 m
 - Kampung Kundang (Kuala Langat): puncak 1.762 m sekitar 06:36 (bacaan 06:45), lewat +46 min, naik 0.348 m
+- Kampung Kundang (Kuala Langat): puncak 1.92 m sekitar 06:23 (bacaan 06:45), lewat +34 min, naik 0.35 m
 - Kampung Sungai Manggis (J.P.S) (Kuala Langat): masih naik, 2.36 m pada 07:45 (belum lengkap)
 - P/A Kampung Teluk Pulai (Kuala Langat): masih naik, 0.61 m pada 07:45 (belum lengkap)
 - RS Batu 8 (Kuala Langat): puncak 2.53 m sekitar 06:50 (bacaan 07:00), lewat +61 min, naik 2.81 m
@@ -74,8 +74,8 @@ Bacaan JPS setiap 45-75 minit; waktu puncak dianggar dengan lengkung melalui 3 b
 - Ulu Chucoh (Sepang): masih naik, 3.635 m pada 07:45 (belum lengkap)
 
 ## Ringkasan setiap stesen (air pasang lengkap sahaja)
-- Teluk Penyamun (Jeti) (Kuala Selangor): lewat biasa -44 min (lewat 30-90 min), naik biasa 3.17 m, 2 air pasang
-- P/A Pekan Tg. Karang (Kuala Selangor): lewat biasa -41 min (lewat 30-90 min), naik biasa 2.56 m, 2 air pasang
+- Teluk Penyamun (Jeti) (Kuala Selangor): lewat biasa -44 min (awal 30-90 min), naik biasa 3.17 m, 2 air pasang
+- P/A Pekan Tg. Karang (Kuala Selangor): lewat biasa -41 min (awal 30-90 min), naik biasa 2.56 m, 2 air pasang
 - P/A Pekan Sungai Buloh Sasaran (Kuala Selangor): lewat biasa -28 min (ikut rapat), naik biasa 2.93 m, 2 air pasang
 - Pintu Air Tanjong Karang (Kuala Selangor): lewat biasa -25 min (ikut rapat), naik biasa 2.57 m, 2 air pasang
 - Selat Muara (Klang): lewat biasa -18 min (ikut rapat), naik biasa 3.35 m, 2 air pasang
