@@ -1,0 +1,32 @@
+name: Catat beza waktu air pasang (rakaman sahaja, hingga 28 Dis 2026)
+
+on:
+  schedule:
+    # 9 pagi, 1 petang dan 11.30 malam waktu Malaysia, 24-28 Dis sahaja
+    - cron: "0 1,5 24-28 12 *"
+    - cron: "30 15 24-27 12 *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: catat-pasang
+  cancel-in-progress: false
+
+jobs:
+  catat:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kira beza waktu dari data JPS Selangor 24 jam
+        run: python3 catat_pasang.py
+      - name: Simpan catatan dalam repo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add catatan_pasang || true
+          if git diff --cached --quiet; then echo "Tiada perubahan"; exit 0; fi
+          git commit -m "Catatan beza waktu air pasang"
+          for i in 1 2 3; do git pull --rebase -q && git push && exit 0; sleep 5; done
+          exit 1
