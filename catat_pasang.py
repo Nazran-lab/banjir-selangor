@@ -167,7 +167,7 @@ def ringkasan(rekod, kini):
     L.append("## Ringkasan setiap stesen (air pasang lengkap sahaja)")
     for k, v in sorted(per.items(), key=lambda x: statistics.median(x[1]["phn"])):
         m = statistics.median(v["phn"])
-        jenis = "ikut rapat" if abs(m) <= 30 else "lewat 30-90 min" if m <= 90 else "lewat 1.5 jam atau lebih"
+        jenis = "ikut rapat" if abs(m) <= 30 else ("awal " if m < 0 else "lewat ") + ("30-90 min" if abs(m) <= 90 else "1.5 jam atau lebih")
         L.append(f"- {v['nama']} ({v['daerah']}): lewat biasa {m:+.0f} min ({jenis}), naik biasa {statistics.median(v['naik']):.2f} m, {len(v['phn'])} air pasang")
     semua = {k: v for P in rekod["pasang"].values() for k, v in P["stesen"].items()}
     tak = sorted({v["nama"] + " (" + (v.get("daerah") or "") + ")" for k, v in semua.items() if k not in per and v.get("status") != "belum lengkap"})
