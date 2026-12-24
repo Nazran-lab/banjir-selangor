@@ -1,6 +1,6 @@
 {
- "data_jps_dikemas_kini": "2026-12-24T13:39+08:00",
- "dijana": "2026-12-24T13:48+08:00",
+ "data_jps_dikemas_kini": "2026-12-24T23:36+08:00",
+ "dijana": "2026-12-25T00:13+08:00",
  "nota": "Rakaman sahaja. Sumber paras: JPS Selangor melalui data.json Pantau Banjir. Waktu Malaysia.",
  "pasang": {
   "2026-12-23T17:33": {
@@ -887,7 +887,7 @@
      "daerah": "Kuala Langat",
      "lewat_atlas_min": 58,
      "lewat_phn_min": 46,
-     "naik": 0.348,
+     "naik": 0.304,
      "nama": "Kampung Kundang",
      "paras_puncak": 1.762,
      "status": "ok",
@@ -899,7 +899,7 @@
      "daerah": "Kuala Langat",
      "lewat_atlas_min": 46,
      "lewat_phn_min": 34,
-     "naik": 0.35,
+     "naik": 0.3,
      "nama": "Kampung Kundang",
      "paras_puncak": 1.92,
      "status": "ok",
@@ -953,7 +953,7 @@
      "daerah": "Kuala Selangor",
      "lewat_atlas_min": -30,
      "lewat_phn_min": -42,
-     "naik": 3.26,
+     "naik": 3.11,
      "nama": "Teluk Penyamun (Jeti)",
      "paras_puncak": 3.04,
      "status": "ok",
@@ -989,7 +989,7 @@
      "daerah": "Kuala Selangor",
      "lewat_atlas_min": -20,
      "lewat_phn_min": -32,
-     "naik": 3.188,
+     "naik": 3.043,
      "nama": "P/A Pekan Sungai Buloh Sasaran",
      "paras_puncak": 2.82,
      "status": "ok",
@@ -1098,11 +1098,9 @@
      "sungai": ""
     },
     "BPSG0063L": {
-     "bacaan_terakhir": "2026-12-24T07:15+08:00",
      "daerah": "Sepang",
      "nama": "Kampung Baru Sepang Jaya",
-     "paras_terakhir": 0.35,
-     "status": "belum lengkap",
+     "status": "tiada puncak jelas",
      "sungai": ""
     },
     "BSBM0003": {
@@ -1270,6 +1268,693 @@
    },
    "tinggi_atlas": 4.97,
    "tinggi_phn": 5.0
+  },
+  "2026-12-24T18:24": {
+   "atlas": "2026-12-24T18:23",
+   "nota": "",
+   "phn": "2026-12-24T18:24",
+   "stesen": {
+    "BKLG0001": {
+     "anggar_puncak": "2026-12-24T20:22+08:00",
+     "bacaan_puncak": "2026-12-24T20:30+08:00",
+     "daerah": "Klang",
+     "lewat_atlas_min": 120,
+     "lewat_phn_min": 118,
+     "naik": 0.319,
+     "nama": "Pekan Meru",
+     "paras_puncak": 3.412,
+     "status": "ok",
+     "sungai": ""
+    },
+    "BKLG0001L": {
+     "anggar_puncak": "2026-12-24T20:07+08:00",
+     "bacaan_puncak": "2026-12-24T19:45+08:00",
+     "daerah": "Klang",
+     "lewat_atlas_min": 104,
+     "lewat_phn_min": 104,
+     "naik": 0.34,
+     "nama": "Pekan Meru",
+     "paras_puncak": 3.37,
+     "status": "ok",
+     "sungai": ""
+    },
+    "BKLG0002L": {
+     "anggar_puncak": "2026-12-24T20:57+08:00",
+     "bacaan_puncak": "2026-12-24T20:30+08:00",
+     "daerah": "Klang",
+     "lewat_atlas_min": 155,
+     "lewat_phn_min": 154,
+     "naik": 2.24,
+     "nama": "Taman Sri Muda",
+     "paras_puncak": 3.09,
+     "status": "ok",
+     "sungai": ""
+    },
+    "BKLG0003L": {
+     "anggar_puncak": "2026-12-24T19:18+08:00",
+     "bacaan_puncak": "2026-12-24T19:15+08:00",
+     "daerah": "Klang",
+     "lewat_atlas_min": 56,
+     "lewat_phn_min": 55,
+     "naik": 3.13,
+     "nama": "Bandar Klang",
+     "paras_puncak": 2.45,
+     "status": "ok",
+     "sungai": ""
+    },
+    "BKLG0004": {
+     "anggar_puncak": "2026-12-24T19:19+08:00",
+     "bacaan_puncak": "2026-12-24T19:30+08:00",
+     "daerah": "Klang",
+     "lewat_atlas_min": 57,
+     "lewat_phn_min": 56,
+     "naik": 3.146,
+     "nama": "Bandar Klang",
+     "paras_puncak": 2.653,
+     "status": "ok",
+     "sungai": ""
+    },
+    "BKLG0005L": {
+     "anggar_puncak": "2026-12-24T18:08+08:00",
+     "bacaan_puncak": "2026-12-24T18:15+08:00",
+     "daerah": "Klang",
+     "lewat_atlas_min": -15,
+     "lewat_phn_min": -16,
+     "naik": 3.91,
+     "nama": "Selat Muara",
+     "paras_puncak": 2.08,
+     "status": "ok",
+     "sungai": ""
+    },
+    "BKLG0006L": {
+     "anggar_puncak": "2026-12-24T19:28+08:00",
+     "bacaan_puncak": "2026-12-24T19:45+08:00",
+     "daerah": "Klang",
+     "lewat_atlas_min": 66,
+     "lewat_phn_min": 65,
+     "naik": 1.41,
+     "nama": "Tugu Keris, Klang",
+     "paras_puncak": 3.19,
+     "status": "ok",
+     "sungai": ""
+    },
+    "BKLG0007": {
+     "anggar_puncak": "2026-12-24T19:31+08:00",
+     "bacaan_puncak": "2026-12-24T19:30+08:00",
+     "daerah": "Klang",
+     "lewat_atlas_min": 68,
+     "lewat_phn_min": 67,
+     "naik": 1.403,
+     "nama": "Tugu Keris",
+     "paras_puncak": 3.753,
+     "status": "ok",
+     "sungai": ""
+    },
+    "BKLG0030L": {
+     "anggar_puncak": "2026-12-24T19:00+08:00",
+     "bacaan_puncak": "2026-12-24T18:30+08:00",
+     "daerah": "Klang",
+     "lewat_atlas_min": 37,
+     "lewat_phn_min": 36,
+     "naik": 3.61,
+     "nama": "Kampung Rantau Panjang",
+     "paras_puncak": 2.27,
+     "status": "ok",
+     "sungai": ""
+    },
+    "BKLG0038": {
+     "anggar_puncak": "2026-12-24T19:40+08:00",
+     "bacaan_puncak": "2026-12-24T19:45+08:00",
+     "daerah": "Klang",
+     "lewat_atlas_min": 77,
+     "lewat_phn_min": 76,
+     "naik": 3.167,
+     "nama": "P/A Landasan Bukit Kuda",
+     "paras_puncak": 2.647,
+     "status": "ok",
+     "sungai": ""
+    },
+    "BKLG0038L": {
+     "anggar_puncak": "2026-12-24T20:10+08:00",
+     "bacaan_puncak": "2026-12-24T20:30+08:00",
+     "daerah": "Klang",
+     "lewat_atlas_min": 107,
+     "lewat_phn_min": 106,
+     "naik": 0.65,
+     "nama": "P/A Pandamaran",
+     "paras_puncak": 0.72,
+     "status": "ok",
+     "sungai": ""
+    },
+    "BKLG0040L": {
+     "anggar_puncak": "2026-12-24T20:46+08:00",
+     "bacaan_puncak": "2026-12-24T20:30+08:00",
+     "daerah": "Klang",
+     "lewat_atlas_min": 144,
+     "lewat_phn_min": 143,
+     "naik": 0.79,
+     "nama": "Taman Desa Kemuning",
+     "paras_puncak": 2.8,
+     "status": "ok",
+     "sungai": ""
+    },
+    "BKLG0043": {
+     "anggar_puncak": "2026-12-24T18:58+08:00",
+     "bacaan_puncak": "2026-12-24T18:30+08:00",
+     "daerah": "Klang",
+     "lewat_atlas_min": 35,
+     "lewat_phn_min": 34,
+     "naik": 1.008,
+     "nama": "Pandamar",
+     "paras_puncak": 2.309,
+     "status": "ok",
+     "sungai": ""
+    },
+    "BKLG0050L": {
+     "anggar_puncak": "2026-12-24T20:52+08:00",
+     "bacaan_puncak": "2026-12-24T20:45+08:00",
+     "daerah": "Klang",
+     "lewat_atlas_min": 150,
+     "lewat_phn_min": 148,
+     "naik": 1.95,
+     "nama": "Sungai Klang di Kampung Lombong",
+     "paras_puncak": 1.86,
+     "status": "ok",
+     "sungai": ""
+    },
+    "BKLG0052L": {
+     "anggar_puncak": "2026-12-24T19:55+08:00",
+     "bacaan_puncak": "2026-12-24T19:45+08:00",
+     "daerah": "Klang",
+     "lewat_atlas_min": 92,
+     "lewat_phn_min": 92,
+     "naik": 0.44,
+     "nama": "Bukit Rimau",
+     "paras_puncak": 1.37,
+     "status": "ok",
+     "sungai": ""
+    },
+    "BKLG0053L": {
+     "daerah": "Klang",
+     "nama": "Kampung Johan Setia",
+     "status": "tiada puncak jelas",
+     "sungai": ""
+    },
+    "BKLG0055L": {
+     "anggar_puncak": "2026-12-24T19:43+08:00",
+     "bacaan_puncak": "2026-12-24T19:45+08:00",
+     "daerah": "Klang",
+     "lewat_atlas_min": 80,
+     "lewat_phn_min": 80,
+     "naik": 2.12,
+     "nama": "Kunci Air Jalan Papan",
+     "paras_puncak": 1.09,
+     "status": "ok",
+     "sungai": ""
+    },
+    "BKLG0056L": {
+     "anggar_puncak": "2026-12-24T19:49+08:00",
+     "bacaan_puncak": "2026-12-24T19:45+08:00",
+     "daerah": "Klang",
+     "lewat_atlas_min": 86,
+     "lewat_phn_min": 85,
+     "naik": 0.91,
+     "nama": "Sungai Kapar Besar di Pekan Kapar",
+     "paras_puncak": 0.72,
+     "status": "ok",
+     "sungai": ""
+    },
+    "BKLG0057L": {
+     "anggar_puncak": "2026-12-24T19:37+08:00",
+     "bacaan_puncak": "2026-12-24T19:15+08:00",
+     "daerah": "Klang",
+     "lewat_atlas_min": 74,
+     "lewat_phn_min": 74,
+     "naik": 0.18,
+     "nama": "Sungai Aur di Taman Sentosa",
+     "paras_puncak": 2.75,
+     "status": "ok",
+     "sungai": ""
+    },
+    "BKLG0058L": {
+     "daerah": "Klang",
+     "nama": "Sungai Kembong di Pulau Indah",
+     "status": "data kurang",
+     "sungai": ""
+    },
+    "BKLT0001": {
+     "daerah": "Kuala Langat",
+     "nama": "Bukit Changgang",
+     "status": "tiada puncak jelas",
+     "sungai": ""
+    },
+    "BKLT0001L": {
+     "daerah": "Kuala Langat",
+     "nama": "Bukit Changgang",
+     "status": "tiada puncak jelas",
+     "sungai": ""
+    },
+    "BKLT0012": {
+     "anggar_puncak": "2026-12-24T20:45+08:00",
+     "bacaan_puncak": "2026-12-24T20:30+08:00",
+     "daerah": "Kuala Langat",
+     "lewat_atlas_min": 143,
+     "lewat_phn_min": 142,
+     "naik": 1.235,
+     "nama": "JPS Kuala Langat Sungai Manggis",
+     "paras_puncak": 2.179,
+     "status": "ok",
+     "sungai": ""
+    },
+    "BKLT0012L": {
+     "anggar_puncak": "2026-12-24T20:32+08:00",
+     "bacaan_puncak": "2026-12-24T20:30+08:00",
+     "daerah": "Kuala Langat",
+     "lewat_atlas_min": 130,
+     "lewat_phn_min": 128,
+     "naik": 1.24,
+     "nama": "Kampung Sungai Manggis (J.P.S)",
+     "paras_puncak": 2.22,
+     "status": "ok",
+     "sungai": ""
+    },
+    "BKLT0015": {
+     "anggar_puncak": "2026-12-24T19:28+08:00",
+     "bacaan_puncak": "2026-12-24T19:30+08:00",
+     "daerah": "Kuala Langat",
+     "lewat_atlas_min": 65,
+     "lewat_phn_min": 64,
+     "naik": 0.291,
+     "nama": "Kampung Kundang",
+     "paras_puncak": 1.695,
+     "status": "ok",
+     "sungai": ""
+    },
+    "BKLT0015L": {
+     "anggar_puncak": "2026-12-24T19:22+08:00",
+     "bacaan_puncak": "2026-12-24T19:15+08:00",
+     "daerah": "Kuala Langat",
+     "lewat_atlas_min": 60,
+     "lewat_phn_min": 58,
+     "naik": 0.29,
+     "nama": "Kampung Kundang",
+     "paras_puncak": 1.85,
+     "status": "ok",
+     "sungai": ""
+    },
+    "BKLT0018L": {
+     "daerah": "Kuala Langat",
+     "nama": "P/A Kampung Teluk Pulai",
+     "status": "tiada puncak jelas",
+     "sungai": ""
+    },
+    "BKLT0022L": {
+     "anggar_puncak": "2026-12-24T19:13+08:00",
+     "bacaan_puncak": "2026-12-24T19:30+08:00",
+     "daerah": "Kuala Langat",
+     "lewat_atlas_min": 51,
+     "lewat_phn_min": 50,
+     "naik": 2.74,
+     "nama": "RS Batu 8",
+     "paras_puncak": 2.3,
+     "status": "ok",
+     "sungai": ""
+    },
+    "BKSL0001L": {
+     "anggar_puncak": "2026-12-24T21:37+08:00",
+     "bacaan_puncak": "2026-12-24T21:30+08:00",
+     "daerah": "Kuala Selangor",
+     "lewat_atlas_min": 194,
+     "lewat_phn_min": 194,
+     "naik": 0.09,
+     "nama": "Rantau Panjang",
+     "paras_puncak": 4.78,
+     "status": "ok",
+     "sungai": ""
+    },
+    "BKSL0002": {
+     "anggar_puncak": "2026-12-24T20:05+08:00",
+     "bacaan_puncak": "2026-12-24T19:45+08:00",
+     "daerah": "Kuala Selangor",
+     "lewat_atlas_min": 102,
+     "lewat_phn_min": 101,
+     "naik": 0.788,
+     "nama": "Kampung Asahan",
+     "paras_puncak": 2.397,
+     "status": "ok",
+     "sungai": ""
+    },
+    "BKSL0003L": {
+     "anggar_puncak": "2026-12-24T17:43+08:00",
+     "bacaan_puncak": "2026-12-24T17:45+08:00",
+     "daerah": "Kuala Selangor",
+     "lewat_atlas_min": -39,
+     "lewat_phn_min": -40,
+     "naik": 3.34,
+     "nama": "Teluk Penyamun (Jeti)",
+     "paras_puncak": 2.92,
+     "status": "ok",
+     "sungai": ""
+    },
+    "BKSL0005": {
+     "anggar_puncak": "2026-12-24T18:51+08:00",
+     "bacaan_puncak": "2026-12-24T18:30+08:00",
+     "daerah": "Kuala Selangor",
+     "lewat_atlas_min": 29,
+     "lewat_phn_min": 28,
+     "naik": 0.068,
+     "nama": "Parit Mahang",
+     "paras_puncak": 3.113,
+     "status": "ok",
+     "sungai": ""
+    },
+    "BKSL0005L": {
+     "anggar_puncak": "2026-12-24T19:07+08:00",
+     "bacaan_puncak": "2026-12-24T18:45+08:00",
+     "daerah": "Kuala Selangor",
+     "lewat_atlas_min": 44,
+     "lewat_phn_min": 44,
+     "naik": 0.04,
+     "nama": "Parit Mahang",
+     "paras_puncak": 2.95,
+     "status": "ok",
+     "sungai": ""
+    },
+    "BKSL0006": {
+     "anggar_puncak": "2026-12-24T17:53+08:00",
+     "bacaan_puncak": "2026-12-24T17:30+08:00",
+     "daerah": "Kuala Selangor",
+     "lewat_atlas_min": -29,
+     "lewat_phn_min": -30,
+     "naik": 2.965,
+     "nama": "P/A Pekan Sungai Buloh Sasaran",
+     "paras_puncak": 2.67,
+     "status": "ok",
+     "sungai": ""
+    },
+    "BKSL0006L": {
+     "anggar_puncak": "2026-12-24T20:15+08:00",
+     "bacaan_puncak": "2026-12-24T20:00+08:00",
+     "daerah": "Kuala Selangor",
+     "lewat_atlas_min": 112,
+     "lewat_phn_min": 111,
+     "naik": 0.74,
+     "nama": "Kampung Asahan",
+     "paras_puncak": 2.28,
+     "status": "ok",
+     "sungai": ""
+    },
+    "BKSL0009": {
+     "anggar_puncak": "2026-12-24T18:02+08:00",
+     "bacaan_puncak": "2026-12-24T18:30+08:00",
+     "daerah": "Kuala Selangor",
+     "lewat_atlas_min": -21,
+     "lewat_phn_min": -22,
+     "naik": 2.816,
+     "nama": "Pintu Air Tanjong Karang",
+     "paras_puncak": 2.62,
+     "status": "ok",
+     "sungai": ""
+    },
+    "BKSL0009L": {
+     "anggar_puncak": "2026-12-24T17:45+08:00",
+     "bacaan_puncak": "2026-12-24T17:19+08:00",
+     "daerah": "Kuala Selangor",
+     "lewat_atlas_min": -37,
+     "lewat_phn_min": -38,
+     "naik": 2.84,
+     "nama": "P/A Pekan Tg. Karang",
+     "paras_puncak": 2.0,
+     "status": "ok",
+     "sungai": ""
+    },
+    "BKSL0010L": {
+     "anggar_puncak": "2026-12-24T20:25+08:00",
+     "bacaan_puncak": "2026-12-24T20:30+08:00",
+     "daerah": "Kuala Selangor",
+     "lewat_atlas_min": 122,
+     "lewat_phn_min": 121,
+     "naik": 0.98,
+     "nama": "P/A Sungai Yu 1",
+     "paras_puncak": 0.19,
+     "status": "ok",
+     "sungai": ""
+    },
+    "BKSL0012": {
+     "anggar_puncak": "2026-12-24T20:03+08:00",
+     "bacaan_puncak": "2026-12-24T19:45+08:00",
+     "daerah": "Kuala Selangor",
+     "lewat_atlas_min": 100,
+     "lewat_phn_min": 99,
+     "naik": 0.742,
+     "nama": "Sempadan Puncak Alam Bukit Hijau",
+     "paras_puncak": 4.518,
+     "status": "ok",
+     "sungai": ""
+    },
+    "BKSL0021L": {
+     "daerah": "Kuala Selangor",
+     "nama": "Sungai Kajang, Tg. Karang",
+     "status": "tiada puncak jelas",
+     "sungai": ""
+    },
+    "BKSL0022L": {
+     "daerah": "Kuala Selangor",
+     "nama": "Kampung Bukit Kerayong",
+     "status": "tiada puncak jelas",
+     "sungai": ""
+    },
+    "BKSL0023L": {
+     "anggar_puncak": "2026-12-24T20:12+08:00",
+     "bacaan_puncak": "2026-12-24T20:00+08:00",
+     "daerah": "Kuala Selangor",
+     "lewat_atlas_min": 109,
+     "lewat_phn_min": 108,
+     "naik": 2.24,
+     "nama": "Kampung Lubuk Jaya",
+     "paras_puncak": 1.93,
+     "status": "ok",
+     "sungai": ""
+    },
+    "BKSL0024L": {
+     "daerah": "Kuala Selangor",
+     "nama": "Pintu Air Ijok",
+     "status": "tiada puncak jelas",
+     "sungai": ""
+    },
+    "BKSL0025L": {
+     "anggar_puncak": "2026-12-24T21:41+08:00",
+     "bacaan_puncak": "2026-12-24T21:15+08:00",
+     "daerah": "Kuala Selangor",
+     "lewat_atlas_min": 198,
+     "lewat_phn_min": 197,
+     "naik": 0.53,
+     "nama": "Sungai Buloh di Jambatan Persiaran Daunan Worlwide",
+     "paras_puncak": 5.0,
+     "status": "ok",
+     "sungai": ""
+    },
+    "BPSG0063L": {
+     "daerah": "Sepang",
+     "nama": "Kampung Baru Sepang Jaya",
+     "status": "tiada puncak jelas",
+     "sungai": ""
+    },
+    "BSBM0003": {
+     "daerah": "Sabak Bernam",
+     "nama": "Jambatan Muhibbah",
+     "status": "tiada puncak jelas",
+     "sungai": ""
+    },
+    "BSBM0004": {
+     "daerah": "Sabak Bernam",
+     "nama": "Jambatan Sempadan Sabak Bernam/Teluk Intan",
+     "status": "tiada puncak jelas",
+     "sungai": ""
+    },
+    "BSBM0013": {
+     "daerah": "Sabak Bernam",
+     "nama": "Jeti Parit Baru Baroh",
+     "status": "tiada puncak jelas",
+     "sungai": ""
+    },
+    "BSBM0019": {
+     "daerah": "Sabak Bernam",
+     "nama": "Sungai Air Tawar",
+     "status": "tiada puncak jelas",
+     "sungai": ""
+    },
+    "BSBM0019L": {
+     "daerah": "Sabak Bernam",
+     "nama": "Sungai Air Tawar",
+     "status": "tiada puncak jelas",
+     "sungai": ""
+    },
+    "BSBM0026": {
+     "anggar_puncak": "2026-12-24T19:39+08:00",
+     "bacaan_puncak": "2026-12-24T19:45+08:00",
+     "daerah": "Sabak Bernam",
+     "lewat_atlas_min": 77,
+     "lewat_phn_min": 76,
+     "naik": 2.747,
+     "nama": "Pintu Air Parit 16 Jalan Sungai Panjang",
+     "paras_puncak": 1.589,
+     "status": "ok",
+     "sungai": ""
+    },
+    "BSBM0028L": {
+     "anggar_puncak": "2026-12-24T20:39+08:00",
+     "bacaan_puncak": "2026-12-24T20:30+08:00",
+     "daerah": "Sabak Bernam",
+     "lewat_atlas_min": 136,
+     "lewat_phn_min": 135,
+     "naik": 1.99,
+     "nama": "Rimba KDR",
+     "paras_puncak": 2.32,
+     "status": "ok",
+     "sungai": ""
+    },
+    "BSPG0001L": {
+     "daerah": "Sepang",
+     "nama": "Dengkil",
+     "status": "tiada puncak jelas",
+     "sungai": ""
+    },
+    "BSPG0002": {
+     "daerah": "Sepang",
+     "nama": "Dengkil (Sungai Langat Dengkil)",
+     "status": "tiada puncak jelas",
+     "sungai": ""
+    },
+    "BSPG0002L": {
+     "daerah": "Sepang",
+     "nama": "Kampung Labu Lanjut K.L.I.A",
+     "status": "tiada puncak jelas",
+     "sungai": ""
+    },
+    "BSPG0003": {
+     "daerah": "Sepang",
+     "nama": "Kampung Labu Lanjut",
+     "status": "tiada puncak jelas",
+     "sungai": ""
+    },
+    "BSPG0003L": {
+     "anggar_puncak": "2026-12-24T21:32+08:00",
+     "bacaan_puncak": "2026-12-24T21:30+08:00",
+     "daerah": "Sepang",
+     "lewat_atlas_min": 190,
+     "lewat_phn_min": 189,
+     "naik": 1.29,
+     "nama": "Jenderam Hilir",
+     "paras_puncak": 9.05,
+     "status": "ok",
+     "sungai": ""
+    },
+    "BSPG0005": {
+     "anggar_puncak": "2026-12-24T21:35+08:00",
+     "bacaan_puncak": "2026-12-24T21:30+08:00",
+     "daerah": "Sepang",
+     "lewat_atlas_min": 192,
+     "lewat_phn_min": 191,
+     "naik": 1.189,
+     "nama": "Desa Pinggiran Putra",
+     "paras_puncak": 9.525,
+     "status": "ok",
+     "sungai": ""
+    },
+    "BSPG0005L": {
+     "anggar_puncak": "2026-12-24T19:33+08:00",
+     "bacaan_puncak": "2026-12-24T19:45+08:00",
+     "daerah": "Sepang",
+     "lewat_atlas_min": 71,
+     "lewat_phn_min": 70,
+     "naik": 0.61,
+     "nama": "Kampung Salak Tinggi",
+     "paras_puncak": 7.72,
+     "status": "ok",
+     "sungai": ""
+    },
+    "BSPG0022": {
+     "anggar_puncak": "2026-12-24T19:35+08:00",
+     "bacaan_puncak": "2026-12-24T19:30+08:00",
+     "daerah": "Sepang",
+     "lewat_atlas_min": 73,
+     "lewat_phn_min": 72,
+     "naik": 2.955,
+     "nama": "Jalan Meranti KDR",
+     "paras_puncak": 11.384,
+     "status": "ok",
+     "sungai": ""
+    },
+    "BSPG0023": {
+     "anggar_puncak": "2026-12-24T20:01+08:00",
+     "bacaan_puncak": "2026-12-24T19:45+08:00",
+     "daerah": "Sepang",
+     "lewat_atlas_min": 99,
+     "lewat_phn_min": 98,
+     "naik": 0.356,
+     "nama": "Ulu Chucoh",
+     "paras_puncak": 3.416,
+     "status": "ok",
+     "sungai": ""
+    },
+    "BSPG0024": {
+     "daerah": "Sepang",
+     "nama": "Kunci Air Murni",
+     "status": "tiada puncak jelas",
+     "sungai": ""
+    },
+    "BSPG0025": {
+     "anggar_puncak": "2026-12-24T19:04+08:00",
+     "bacaan_puncak": "2026-12-24T19:30+08:00",
+     "daerah": "Kuala Langat",
+     "lewat_atlas_min": 42,
+     "lewat_phn_min": 41,
+     "naik": 1.802,
+     "nama": "Hilir Sungai Sepang Kecil",
+     "paras_puncak": 1.617,
+     "status": "ok",
+     "sungai": ""
+    },
+    "BSPG0025L": {
+     "anggar_puncak": "2026-12-24T18:53+08:00",
+     "bacaan_puncak": "2026-12-24T19:15+08:00",
+     "daerah": "Sepang",
+     "lewat_atlas_min": 30,
+     "lewat_phn_min": 29,
+     "naik": 5.0,
+     "nama": "Pulau Meranti",
+     "paras_puncak": 16.04,
+     "status": "ok",
+     "sungai": ""
+    },
+    "BSPG0027L": {
+     "anggar_puncak": "2026-12-24T19:26+08:00",
+     "bacaan_puncak": "2026-12-24T19:15+08:00",
+     "daerah": "Sepang",
+     "lewat_atlas_min": 64,
+     "lewat_phn_min": 63,
+     "naik": 0.52,
+     "nama": "Jenderam Hulu",
+     "paras_puncak": 10.59,
+     "status": "ok",
+     "sungai": ""
+    },
+    "BSPG0062L": {
+     "anggar_puncak": "2026-12-24T18:52+08:00",
+     "bacaan_puncak": "2026-12-24T18:30+08:00",
+     "daerah": "Sepang",
+     "lewat_atlas_min": 30,
+     "lewat_phn_min": 28,
+     "naik": 0.16,
+     "nama": "Taman Desa Merpati",
+     "paras_puncak": 9.2,
+     "status": "ok",
+     "sungai": ""
+    }
+   },
+   "tinggi_atlas": 4.81,
+   "tinggi_phn": 4.9
   }
  }
 }
