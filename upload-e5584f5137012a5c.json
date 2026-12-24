@@ -1,0 +1,128 @@
+{
+ "nota": "Waktu dan ketinggian air pasang besar untuk amaran banjir dan laman Pantau Banjir Selangor. Diisi secara manual. Untuk tempoh baharu, tambah satu blok dalam 'tempoh'. Waktu dalam format TTTT-BB-HHTjj:mm, waktu Malaysia. Setiap daerah: 'puncak' = senarai [waktu, tinggi m, nota], atau 'ikut' = daerah lain dengan 'beza_min' [awal, lewat] dalam minit.",
+ "tempoh": [
+  {
+   "mula": "2026-12-23",
+   "tamat": "2026-12-27",
+   "daerah": {
+    "Klang": {
+     "stesen": "Pelabuhan Klang",
+     "jenis": "rasmi",
+     "sumber": "Pusat Hidrografi Nasional dan MetMalaysia",
+     "sumber_ringkas": "PHN dan MetMalaysia",
+     "rujukan": "jadual Jawatankuasa Pengurusan Bencana Daerah Klang, 23 hingga 27 Disember 2026",
+     "puncak": [
+      [
+       "2026-12-23T05:00",
+       4.8
+      ],
+      [
+       "2026-12-23T17:33",
+       4.6
+      ],
+      [
+       "2026-12-24T05:50",
+       5.0
+      ],
+      [
+       "2026-12-24T18:24",
+       4.9
+      ],
+      [
+       "2026-12-25T06:38",
+       5.1
+      ],
+      [
+       "2026-12-25T19:13",
+       5.0
+      ],
+      [
+       "2026-12-26T07:23",
+       5.0
+      ],
+      [
+       "2026-12-26T19:13",
+       5.0,
+       "Jadual menulis 19:13, sama dengan 25 Disember. Ramalan lain memberi sekitar 19:55, jadi waktu ini mungkin tersalah cetak."
+      ],
+      [
+       "2026-12-27T08:07",
+       4.9
+      ],
+      [
+       "2026-12-27T20:45",
+       5.0
+      ]
+     ]
+    },
+    "Kuala Langat": {
+     "ikut": "Klang",
+     "beza_min": [
+      0,
+      0
+     ],
+     "jenis": "rasmi",
+     "nota": "Daerah Klang dan Kuala Langat menggunakan jadual Pelabuhan Klang yang sama."
+    },
+    "Sepang": {
+     "stesen": "Sungai Pelek",
+     "jenis": "model",
+     "sumber": "tidesatlas.com",
+     "rujukan": "ramalan model, bukan jadual rasmi. Waktunya sepadan dengan corak jadual rasmi Sepang pada November (sekitar 35 minit selepas Klang).",
+     "puncak": [
+      [
+       "2026-12-24T06:31",
+       3.15
+      ],
+      [
+       "2026-12-24T18:49",
+       2.86
+      ],
+      [
+       "2026-12-25T07:14",
+       3.19
+      ],
+      [
+       "2026-12-25T19:33",
+       3.02
+      ],
+      [
+       "2026-12-26T07:56",
+       3.15
+      ],
+      [
+       "2026-12-26T20:17",
+       3.1
+      ],
+      [
+       "2026-12-27T08:37",
+       3.02
+      ],
+      [
+       "2026-12-27T21:00",
+       3.1
+      ]
+     ]
+    },
+    "Kuala Selangor": {
+     "ikut": "Klang",
+     "beza_min": [
+      -45,
+      -25
+     ],
+     "jenis": "anggaran",
+     "nota": "Tiada jadual rasmi. Paras JPS Selangor di pantai Kuala Selangor (Teluk Penyamun, Tanjong Karang, Sungai Buloh Sasaran) memuncak sekitar 25 hingga 45 minit sebelum waktu Klang, diukur pada 23 dan 24 Disember."
+    },
+    "Sabak Bernam": {
+     "ikut": "Klang",
+     "beza_min": [
+      45,
+      75
+     ],
+     "jenis": "anggaran",
+     "nota": "Tiada jadual rasmi. Paras JPS Selangor di Pintu Air Parit 16 memuncak sekitar 1 jam selepas waktu Klang, diukur pada 23 dan 24 Disember. Stesen lebih ke hulu seperti Rimba KDR memuncak sekitar 2 jam selepas."
+    }
+   }
+  }
+ ]
+}
