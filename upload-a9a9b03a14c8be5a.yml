@@ -1,0 +1,83 @@
+name: Kemas kini laman banjir
+
+on:
+  schedule:
+    # GitHub sering melewatkan atau melangkau jadual pada minit :00 dan :30
+    # kerana pelayannya sibuk. Empat masa di luar waktu sibuk ini menjadi
+    # sandaran: jika satu dilangkau, yang berikutnya mengambil alih.
+    # Larian dilangkau jika data laman kurang 20 minit lama, supaya laman
+    # kekal dikemas kini lebih kurang setiap 30 minit.
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: laman-banjir
+  cancel-in-progress: false
+
+jobs:
+  bina:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.siar.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ambil data kemas kini lepas (untuk trend dan graf 24 jam)
+        run: |
+          curl -fsSL --max-time 30 "https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/data.json" -o sebelum.json || rm -f sebelum.json
+      - name: Semak sama ada laman masih baharu
+        id: semak
+        env:
+          PERISTIWA: ${{ github.event_name }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from datetime import datetime, timezone
+          langkau = "tidak"
+          if os.environ.get("PERISTIWA") == "schedule" and os.path.exists("sebelum.json"):
+              try:
+                  t = json.load(open("sebelum.json")).get("dikemas_kini", "")
+                  umur = (datetime.now(timezone.utc) - datetime.fromisoformat(t)).total_seconds() / 60
+                  print(f"Data laman berumur {umur:.0f} minit")
+                  if 0 <= umur < 20:
+                      langkau = "ya"
+              except Exception as e:
+                  print("Tidak dapat baca masa data lepas:", e)
+          print("Langkau larian ini:", langkau)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"langkau={langkau}\n")
+          PY
+      - name: Jana laman dari data rasmi
+        if: steps.semak.outputs.langkau != 'ya'
+        run: python3 laman_banjir.py --keluar _site --sejarah sebelum.json
+      - if: steps.semak.outputs.langkau != 'ya'
+        uses: actions/configure-pages@v5
+      - if: steps.semak.outputs.langkau != 'ya'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: siar
+        if: steps.semak.outputs.langkau != 'ya'
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      # GitHub kadang-kadang gagal menemui fail laman sejurus selepas dimuat naik
+      # ("No artifacts named github-pages"). Tunggu sebentar dan cuba sekali lagi.
+      - name: Tunggu sebelum cuba siar semula
+        if: steps.semak.outputs.langkau != 'ya' && steps.siar.outcome == 'failure'
+        run: sleep 30
+      - id: siar2
+        if: steps.semak.outputs.langkau != 'ya' && steps.siar.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+      - name: Kekal aktif (GitHub hentikan jadual repo tanpa aktiviti 60 hari)
+        run: |
+          if [ $(( $(date +%s) - $(git log -1 --format=%ct) )) -gt 2592000 ]; then
+            date -u > .aktif
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add .aktif && git commit -m "Kekal aktif" && git push
+          fi
