@@ -1,6 +1,6 @@
 {
- "data_jps_dikemas_kini": "2026-12-25T09:50+08:00",
- "dijana": "2026-12-25T09:57+08:00",
+ "data_jps_dikemas_kini": "2026-12-25T13:42+08:00",
+ "dijana": "2026-12-25T13:51+08:00",
  "nota": "Rakaman sahaja. Sumber paras: JPS Selangor melalui data.json Pantau Banjir. Waktu Malaysia.",
  "pasang": {
   "2026-12-23T17:33": {
@@ -1340,7 +1340,7 @@
      "daerah": "Klang",
      "lewat_atlas_min": -15,
      "lewat_phn_min": -16,
-     "naik": 3.91,
+     "naik": 2.64,
      "nama": "Selat Muara",
      "paras_puncak": 2.08,
      "status": "ok",
@@ -1364,7 +1364,7 @@
      "daerah": "Klang",
      "lewat_atlas_min": 68,
      "lewat_phn_min": 67,
-     "naik": 1.403,
+     "naik": 1.398,
      "nama": "Tugu Keris",
      "paras_puncak": 3.753,
      "status": "ok",
@@ -1376,7 +1376,7 @@
      "daerah": "Klang",
      "lewat_atlas_min": 37,
      "lewat_phn_min": 36,
-     "naik": 3.61,
+     "naik": 3.58,
      "nama": "Kampung Rantau Panjang",
      "paras_puncak": 2.27,
      "status": "ok",
@@ -1424,7 +1424,7 @@
      "daerah": "Klang",
      "lewat_atlas_min": 35,
      "lewat_phn_min": 34,
-     "naik": 1.008,
+     "naik": 0.983,
      "nama": "Pandamar",
      "paras_puncak": 2.309,
      "status": "ok",
@@ -1478,7 +1478,7 @@
      "daerah": "Klang",
      "lewat_atlas_min": 86,
      "lewat_phn_min": 85,
-     "naik": 0.91,
+     "naik": 0.9,
      "nama": "Sungai Kapar Besar di Pekan Kapar",
      "paras_puncak": 0.72,
      "status": "ok",
@@ -1544,7 +1544,7 @@
      "daerah": "Kuala Langat",
      "lewat_atlas_min": 65,
      "lewat_phn_min": 64,
-     "naik": 0.291,
+     "naik": 0.243,
      "nama": "Kampung Kundang",
      "paras_puncak": 1.695,
      "status": "ok",
@@ -1556,7 +1556,7 @@
      "daerah": "Kuala Langat",
      "lewat_atlas_min": 60,
      "lewat_phn_min": 58,
-     "naik": 0.29,
+     "naik": 0.23,
      "nama": "Kampung Kundang",
      "paras_puncak": 1.85,
      "status": "ok",
@@ -1610,7 +1610,7 @@
      "daerah": "Kuala Selangor",
      "lewat_atlas_min": -39,
      "lewat_phn_min": -40,
-     "naik": 3.34,
+     "naik": 2.26,
      "nama": "Teluk Penyamun (Jeti)",
      "paras_puncak": 2.92,
      "status": "ok",
@@ -1646,7 +1646,7 @@
      "daerah": "Kuala Selangor",
      "lewat_atlas_min": -29,
      "lewat_phn_min": -30,
-     "naik": 2.965,
+     "naik": 2.889,
      "nama": "P/A Pekan Sungai Buloh Sasaran",
      "paras_puncak": 2.67,
      "status": "ok",
@@ -1670,7 +1670,7 @@
      "daerah": "Kuala Selangor",
      "lewat_atlas_min": -21,
      "lewat_phn_min": -22,
-     "naik": 2.816,
+     "naik": 2.751,
      "nama": "Pintu Air Tanjong Karang",
      "paras_puncak": 2.62,
      "status": "ok",
@@ -1682,7 +1682,7 @@
      "daerah": "Kuala Selangor",
      "lewat_atlas_min": -37,
      "lewat_phn_min": -38,
-     "naik": 2.84,
+     "naik": 2.02,
      "nama": "P/A Pekan Tg. Karang",
      "paras_puncak": 2.0,
      "status": "ok",
@@ -1706,7 +1706,7 @@
      "daerah": "Kuala Selangor",
      "lewat_atlas_min": 100,
      "lewat_phn_min": 99,
-     "naik": 0.742,
+     "naik": 0.712,
      "nama": "Sempadan Puncak Alam Bukit Hijau",
      "paras_puncak": 4.518,
      "status": "ok",
@@ -2226,11 +2226,15 @@
      "sungai": ""
     },
     "BKLT0018L": {
-     "bacaan_terakhir": "2026-12-25T09:45+08:00",
+     "anggar_puncak": "2026-12-25T09:23+08:00",
+     "bacaan_puncak": "2026-12-25T09:45+08:00",
      "daerah": "Kuala Langat",
+     "lewat_atlas_min": 172,
+     "lewat_phn_min": 165,
+     "naik": 1.03,
      "nama": "P/A Kampung Teluk Pulai",
-     "paras_terakhir": 0.61,
-     "status": "belum lengkap",
+     "paras_puncak": 0.61,
+     "status": "ok",
      "sungai": ""
     },
     "BKLT0022L": {
@@ -2366,11 +2370,9 @@
      "sungai": ""
     },
     "BKSL0021L": {
-     "bacaan_terakhir": "2026-12-25T09:45+08:00",
      "daerah": "Kuala Selangor",
      "nama": "Sungai Kajang, Tg. Karang",
-     "paras_terakhir": 0.04,
-     "status": "belum lengkap",
+     "status": "tiada puncak jelas",
      "sungai": ""
     },
     "BKSL0022L": {
@@ -2392,11 +2394,9 @@
      "sungai": ""
     },
     "BKSL0024L": {
-     "bacaan_terakhir": "2026-12-25T10:09+08:00",
      "daerah": "Kuala Selangor",
      "nama": "Pintu Air Ijok",
-     "paras_terakhir": 3.75,
-     "status": "belum lengkap",
+     "status": "tiada puncak jelas",
      "sungai": ""
     },
     "BKSL0025L": {
@@ -2430,11 +2430,15 @@
      "sungai": ""
     },
     "BSBM0013": {
-     "bacaan_terakhir": "2026-12-25T09:45+08:00",
+     "anggar_puncak": "2026-12-25T10:07+08:00",
+     "bacaan_puncak": "2026-12-25T09:45+08:00",
      "daerah": "Sabak Bernam",
+     "lewat_atlas_min": 216,
+     "lewat_phn_min": 210,
+     "naik": 0.001,
      "nama": "Jeti Parit Baru Baroh",
-     "paras_terakhir": 0.818,
-     "status": "belum lengkap",
+     "paras_puncak": 0.818,
+     "status": "ok",
      "sungai": ""
     },
     "BSBM0019": {
@@ -2546,11 +2550,9 @@
      "sungai": ""
     },
     "BSPG0024": {
-     "bacaan_terakhir": "2026-12-25T09:45+08:00",
      "daerah": "Sepang",
      "nama": "Kunci Air Murni",
-     "paras_terakhir": 0.569,
-     "status": "belum lengkap",
+     "status": "tiada puncak jelas",
      "sungai": ""
     },
     "BSPG0025": {
