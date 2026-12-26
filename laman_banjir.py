@@ -358,7 +358,8 @@ def baca_pib_sungai():
         wl, normal = _nombor(sel[7]), _nombor(sel[8])
         if wl is None or (normal is not None and normal >= 5 and wl < normal * 0.5) or not paras_munasabah(wl, normal):
             continue
-        out.append({"id": sel[1].strip(), "nama": sel[2], "daerah": sel[3], "paras": wl, "masa": _iso(_masa(sel[6]))})
+        out.append({"id": sel[1].strip(), "nama": sel[2], "daerah": sel[3], "paras": wl, "masa": _iso(_masa(sel[6])),
+                    "waspada": _nombor(sel[9]), "amaran": _nombor(sel[10]), "bahaya": _nombor(sel[11])})
     if not out:
         raise RuntimeError("tiada stesen dalam jadual publicinfobanjir")
     return out
@@ -402,6 +403,29 @@ def _ruj(s):
 def _median(v):
     v = sorted(v)
     return round(v[len(v) // 2]) if v else None
+
+
+def pib_f2_sandaran_sah(p, r, pib, stesen, bila, mp):
+    """Hanya ketika JPS Selangor tidak dapat dibaca: F2 dipadankan tepat,
+    unik, daerah sama, tiga ambang rasmi sepadan dan masa cerapan sah.
+    Tidak menukar ambang JPS Selangor atau mencampur sensor F2 dengan sensor lama."""
+    if not mp or not dt.timedelta(0) <= bila - mp <= dt.timedelta(hours=SEGAR_LUAR_JAM):
+        return False
+    def identiti(x):
+        n = x.get("nama_asal") or x.get("nama")
+        return (adalah_f2(n), _token_nama(n), str(x.get("daerah") or "").strip().casefold())
+    k = identiti(r)
+    if not k[0] or not k[1] or not k[2] or identiti(p) != k:
+        return False
+    if sum(identiti(x[0]) == k for x in stesen) != 1 or sum(identiti(x) == k for x in pib) != 1:
+        return False
+    ambang = [r.get(x) for x in ("waspada", "amaran", "bahaya")]
+    sumber = [p.get(x) for x in ("waspada", "amaran", "bahaya")]
+    if any(v is None for v in ambang + sumber):
+        return False
+    if not (0 < ambang[0] < ambang[1] < ambang[2] and 0 < sumber[0] < sumber[1] < sumber[2]):
+        return False
+    return all(abs(a-b) <= 0.005 for a,b in zip(ambang, sumber))
 
 
 def gabung_sumber(data, lama, bila):
@@ -461,7 +485,9 @@ def gabung_sumber(data, lama, bila):
             umur["pib"].append((bila - mp).total_seconds() / 60)
             luar_ok = (not adalah_f2(r.get("nama_asal") or r.get("nama"))
                        and bila - mp <= dt.timedelta(hours=SEGAR_LUAR_JAM))
-            if hidup or luar_ok:
+            f2_sandaran = (not dibaca and not jps_ok and not hidup
+                            and pib_f2_sandaran_sah(p, r, pib, stesen, bila, mp))
+            if hidup or luar_ok or f2_sandaran:
                 st = {"waterLevel": p["paras"], "wlth_alert": r.get("waspada"), "wlth_warning": r.get("amaran"),
                       "wlth_danger": r.get("bahaya")}
                 calon.append((mp, 0, dict(r, paras=p["paras"], aras=kelas(st), masa=p["masa"], sumber="pib")))
