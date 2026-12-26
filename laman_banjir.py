@@ -2645,6 +2645,124 @@ table.semua{{min-width:0;table-layout:auto}}.semua colgroup{{display:none}}.semu
 .tema{{flex:none;background:transparent;color:#fff;border:2px solid #ffffff99;padding:6px 12px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;min-height:36px}}.tema:hover{{border-color:#fff}}.tema:focus-visible{{outline:3px solid #ffdd00;outline-offset:2px}}
 :root[data-theme=dark] .leaflet-tile{{filter:invert(1) hue-rotate(180deg) brightness(.9)}}@media(prefers-color-scheme:dark){{:root:not([data-theme=light]) .leaflet-tile{{filter:invert(1) hue-rotate(180deg) brightness(.9)}}}}
 @media(prefers-reduced-motion:reduce){{*{{scroll-behavior:auto}}}}
+/* Kemasan visual sahaja. Warna kategori, kandungan, urutan seksyen dan interaksi asal kekal. */
+:root {{
+  --permukaan:light-dark(#f7f9fb,#171e25);
+  --sempadan:light-dark(#d4dde4,#3a4651);
+  --bayang:0 2px 8px light-dark(#142d4310,#00000024);
+  --jejari:10px;
+}}
+body {{font-size:17px;line-height:1.58}}
+.band {{padding-block:clamp(28px,3.4vw,48px)}}
+section.band:not(.hero) {{border-bottom:1px solid var(--sempadan)}}
+section.alt {{background:var(--permukaan)}}
+.top, footer {{background:light-dark(#132b3b,#0c1720)}}
+.top .lebar {{gap:10px 24px;padding-bottom:14px;border-bottom-width:3px}}
+.jenama {{letter-spacing:-.025em;line-height:1.16}}
+.top p {{font-size:14px;line-height:1.45}}
+nav.scroll {{gap:8px 20px;padding:10px 0;scrollbar-width:thin}}
+nav.scroll a {{font-size:14px;padding:7px 0}}
+.tema {{border-width:1px;border-radius:6px;min-height:40px}}
+/* Warna asal kekal pada jalur kategori, lencana, tolok dan kad. Latar lembut mengurangkan silau. */
+.hero {{--a:var(--luar);--p:#f2f4f6;--pd:#202a31;background:light-dark(var(--p),var(--pd));color:var(--ink);border-top:6px solid var(--a)}}
+.hero.bahaya {{--a:var(--bahaya);--p:#fff2ef;--pd:#30201f}}
+.hero.amaran {{--a:var(--amaran);--p:#fff4ec;--pd:#31251e}}
+.hero.waspada {{--a:var(--waspada);--p:#fff9df;--pd:#2b2919}}
+.hero.normal {{--a:var(--normal);--p:#eff8f3;--pd:#132a21}}
+.hero.luar {{--a:var(--luar);--p:#f2f4f6;--pd:#202a31}}
+.hero .lebar {{gap:clamp(24px,3.5vw,46px)}}
+.pil {{background:var(--a);color:#101820;border-radius:5px;padding:6px 12px;letter-spacing:.025em;font-size:14px}}
+.hero.bahaya .pil,.hero.normal .pil {{color:#fff}}
+.hero.luar .pil {{background:#475866;color:#fff}}
+.hero h1 {{font-size:clamp(30px,3.8vw,46px);line-height:1.13;letter-spacing:-.025em;margin:12px 0 14px}}
+.hero .sub {{font-size:clamp(16px,1.65vw,19px);line-height:1.6;margin-bottom:16px}}
+.hero .nota-sumber {{color:var(--lembut);opacity:1;font-size:14px;line-height:1.55;margin-bottom:14px}}
+.hero .nota-sumber a {{font-weight:600}}
+.ralat,.basi {{border-radius:6px;border-left-width:5px}}
+.kecemasan {{background:#132b3b;border-radius:8px;padding:12px 16px;box-shadow:var(--bayang)}}
+.kecemasan b {{font-variant-numeric:tabular-nums}}
+.butang {{border-radius:6px;box-shadow:none}}
+.butang.putih {{background:var(--bg);color:var(--ink);border:1px solid var(--ink);box-shadow:none}}
+.butang.putih:hover {{background:var(--permukaan)}}
+.utama,.skala {{border:1px solid var(--sempadan);border-radius:var(--jejari);box-shadow:var(--bayang)}}
+.utama {{padding:22px 24px}}
+.utama .paras-besar {{font-size:clamp(44px,5.6vw,64px);font-variant-numeric:tabular-nums;letter-spacing:-.035em}}
+.utama h2 {{font-size:21px;line-height:1.3}}
+.skala {{padding:14px 20px;gap:8px}}
+.skala b {{font-variant-numeric:tabular-nums}}
+.skala i {{height:10px;border-radius:3px}}
+h2.bahagian {{font-size:clamp(25px,2.8vw,34px);line-height:1.22;letter-spacing:-.025em;margin-bottom:8px}}
+.intro {{max-width:54em;font-size:16px;line-height:1.55;margin-bottom:20px}}
+.grid,.panduan-grid {{gap:18px}}
+.stesen,.panduan {{border-color:var(--sempadan);border-radius:var(--jejari);box-shadow:var(--bayang)}}
+.stesen header {{padding:11px 16px;border-radius:9px 9px 0 0}}
+.stesen .label {{font-size:14px;letter-spacing:.04em}}
+.stesen .paras {{font-variant-numeric:tabular-nums;letter-spacing:-.025em}}
+.stesen h3 {{margin:14px 16px 0;line-height:1.3}}
+.stesen p {{margin-inline:16px}}
+.stesen .masa {{padding-top:12px;border-top:1px solid var(--sempadan);margin-top:auto!important}}
+.stesen .graf {{margin:9px 16px 0}}
+.graf svg {{border-radius:5px}}
+.graf figcaption {{gap:6px;line-height:1.3}}
+.tolok-label {{row-gap:6px}}
+aside.nota-sumber {{opacity:1;padding:18px 20px;border:1px solid var(--sempadan);border-left:5px solid var(--luar);border-radius:var(--jejari);background:var(--permukaan);margin:22px 0 0}}
+aside.nota-sumber h3 {{margin:0 0 7px;font-size:19px;line-height:1.3}}
+aside.nota-sumber p {{margin:0 0 12px;color:var(--lembut)}}
+aside.nota-sumber ul {{list-style:none;margin:0;padding:0}}
+aside.nota-sumber li {{padding:10px 0;border-top:1px solid var(--sempadan);overflow-wrap:anywhere}}
+aside.nota-sumber li:first-child {{border-top:0;padding-top:3px}}
+aside.nota-sumber li:last-child {{padding-bottom:0}}
+.pasang,.met-amaran,.tenang {{border-radius:8px;border-left-width:6px;padding:16px 18px;box-shadow:var(--bayang)}}
+.pasang-jadual thead th {{background:var(--permukaan)}}
+#peta {{border-radius:var(--jejari);border-color:var(--sempadan);overflow:hidden}}
+.kawasan-hasil {{border-radius:var(--jejari);border-width:1px;box-shadow:var(--bayang)}}
+.kawasan-alat select {{border:1px solid var(--garis);border-radius:6px}}
+.petunjuk {{gap:9px 18px;font-size:14px;margin-top:0}}
+.met-peta label {{border-radius:6px;padding:8px 12px;border-width:1px}}
+.met-peta a {{border-radius:8px;overflow:hidden}}
+.jadual {{border-radius:8px}}
+table {{font-variant-numeric:tabular-nums}}
+th,td {{border-bottom-color:var(--sempadan)}}
+thead th {{background:var(--permukaan)}}
+details.nd {{border:1px solid var(--sempadan);border-left:5px solid var(--luar);border-radius:8px;margin:0 0 9px;box-shadow:var(--bayang)}}
+details.nd:last-of-type {{border-bottom:1px solid var(--sempadan)}}
+details.nd summary {{padding:13px 40px 13px 14px;background:var(--bg);border-radius:8px;align-items:center;gap:6px 10px}}
+details.nd summary .kecil {{flex:1 1 15rem;text-align:left;white-space:normal;overflow-wrap:anywhere}}
+.nd-tahap {{border-radius:4px;font-size:12px;padding:4px 8px}}
+.nd-dekat {{color:var(--lembut);line-height:1.4}}
+.d-ringkas {{padding:14px 16px;border:1px solid var(--sempadan);border-radius:8px;background:var(--bg);gap:8px}}
+ol.hujan .br {{border-radius:4px}}
+ol.hujan .br i {{border-radius:4px}}
+.panduan {{padding:16px 18px;border-top-width:7px}}
+.panduan.kini {{outline-width:2px;outline-offset:2px}}
+footer {{font-size:14px;line-height:1.6}}
+@media(max-width:600px) {{
+  body {{font-size:16px}}
+  .band {{padding-inline:16px;padding-block:28px}}
+  .top {{padding-inline:16px}}
+  .top .lebar {{gap:8px 12px}}
+  .jenama {{font-size:20px;min-width:0}}
+  .jenama svg {{width:29px;height:29px}}
+  .top p {{font-size:13px;line-height:1.45}}
+  nav.scroll {{gap:15px;padding-block:7px}}
+  nav.scroll a {{min-height:38px}}
+  .hero h1 {{font-size:32px}}
+  .hero .sub {{font-size:16px}}
+  .hero .nota-sumber {{font-size:14px}}
+  .utama {{padding:17px 16px}}
+  .skala {{padding:14px 16px}}
+  .skala li {{grid-template-columns:minmax(0,6.7em) 2em minmax(0,1fr);gap:8px}}
+  .stesen header {{padding:10px 14px}}
+  .grid,.panduan-grid {{gap:14px}}
+  aside.nota-sumber {{padding:15px 14px}}
+  .petunjuk {{gap:8px 12px}}
+  details.nd summary {{align-items:baseline;padding:12px 36px 12px 12px}}
+  details.nd summary .kecil {{flex-basis:100%;font-size:14px}}
+  .semua td {{padding-inline-start:8.2em;white-space:normal;overflow-wrap:anywhere}}
+  .semua td::before {{width:7.7em;margin-inline-start:-8.2em}}
+  .pasang-jadual {{width:100%;font-size:13px}}
+  .pasang-jadual th,.pasang-jadual td {{padding:5px 5px 5px 0}}
+}}
 </style>
 <script>try{{const t=localStorage.getItem('tema');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}}catch(e){{}}</script>
 <script>new MutationObserver(()=>{{for(const c of document.querySelectorAll('.stack td:not([data-l]),.stack th[scope=row]:not([data-l])')){{let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}}}).observe(document,{{childList:true,subtree:true}})</script>
