@@ -107,5 +107,33 @@ class Paparan(unittest.TestCase):
         self.assertIn("pada paras amaran",h)
         self.assertEqual(before,d)
 
+    def test_jenderam_berasingan(self):
+        a=stesen("JENDERAM HILIR",kod="BSPG0003L")
+        b=stesen("JENDERAM HULU",kod="BSPG0027L")
+        a.update(daerah="Sepang",lat=2.896966,lon=101.72834)
+        b.update(daerah="Sepang",lat=2.872754,lon=101.72026)
+        self.assertEqual(len(lb.kumpulan_kembar([a,b])),2)
+        # A third sensor must not indirectly rejoin the verified distinct stations.
+        c=stesen("JENDERAM",kod="C")
+        c.update(daerah="Sepang",lat=2.88,lon=101.72)
+        self.assertFalse(any(0 in g and 2 in g for g in lb.kumpulan_kembar([a,c,b])))
+    def test_empangan_berasingan(self):
+        a=stesen("EMPANGAN SEMENYIH D/S (F2)",kod="BHLT0014")
+        b=stesen("EMPANGAN LANGAT D/S (F2)",kod="BHLT0061")
+        a["daerah"]=b["daerah"]="Hulu Langat"
+        self.assertEqual(len(lb.kumpulan_kembar([a,b])),2)
+    def test_beku_dalam_pengesahan(self):
+        a=stesen("Alfa",None,age=2,kod="A")
+        d=data(a)
+        d["beku"]={"A":{"p":3.5,"t":True,"id":"A"}}
+        h=lb.jana_html(d,contoh="DATA REKAAN")
+        self.assertIn("Data dalam pengesahan",h)
+        self.assertIn("Bukan bacaan semasa atau amaran aktif.",h)
+        self.assertIn("<h1>Bacaan semasa belum mencukupi</h1>",h)
+    def test_padanan_sumber_id_bertindih(self):
+        r=[dict(id="3118446",nama="BATU 9",daerah="Hulu Langat"),dict(id="3118446",nama="BATU 20",daerah="Hulu Langat")]
+        pib=[dict(id="3118446",nama="Sg. Langat di Batu 20",daerah="Hulu Langat")]
+        self.assertEqual(lb.padan_pib(pib,r),{1:0})
+
 if __name__=="__main__":
     unittest.main()
