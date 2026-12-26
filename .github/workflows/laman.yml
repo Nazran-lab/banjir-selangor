@@ -9,6 +9,8 @@ on:
     # kekal dikemas kini lebih kurang setiap 30 minit.
     - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
+  repository_dispatch:
+    types: [verified-river-level]
 
 permissions:
   contents: write
@@ -29,12 +31,19 @@ jobs:
       - uses: actions/checkout@v4
       - name: Ambil data kemas kini lepas (untuk trend dan graf 24 jam)
         run: |
-          curl -fsSL --max-time 30 "https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/data.json" -o sebelum.json || rm -f sebelum.json
+          url="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/data.json"
+          if [ "$GITHUB_EVENT_NAME" = "repository_dispatch" ]; then url="${url}?sync=${GITHUB_RUN_ID}"; fi
+          curl -fsSL --max-time 30 "$url" -o sebelum.json || rm -f sebelum.json
       - name: Semak sama ada laman masih baharu
         id: semak
         env:
           PERISTIWA: ${{ github.event_name }}
         run: |
+          # Permintaan SIAR tidak mengubah had 20 minit untuk jadual biasa.
+          if [ "$PERISTIWA" = "repository_dispatch" ]; then
+            python3 sync_laman.py gate --event "$GITHUB_EVENT_PATH" --snapshot sebelum.json --request .sync-request.json --output "$GITHUB_OUTPUT"
+            exit
+          fi
           python3 - <<'PY'
           import json, os
           from datetime import datetime, timezone
@@ -55,6 +64,11 @@ jobs:
       - name: Jana laman dari data rasmi
         if: steps.semak.outputs.langkau != 'ya'
         run: python3 laman_banjir.py --keluar _site --sejarah sebelum.json
+      - name: Semak cerapan yang diminta dalam data jana
+        if: github.event_name == 'repository_dispatch' && steps.semak.outputs.langkau != 'ya'
+        run: |
+          # Snapshot rasmi masih boleh diterbitkan jika sumber belum memberi cerapan diminta.
+          python3 sync_laman.py verify --snapshot _site/data.json --request .sync-request.json --stage generated || echo "::warning::SIAR_SYNC penjanaan selesai, cerapan diminta belum disahkan"
       - if: steps.semak.outputs.langkau != 'ya'
         uses: actions/configure-pages@v5
       - if: steps.semak.outputs.langkau != 'ya'
@@ -73,6 +87,19 @@ jobs:
       - id: siar2
         if: steps.semak.outputs.langkau != 'ya' && steps.siar.outcome == 'failure'
         uses: actions/deploy-pages@v4
+      - name: Sahkan cerapan SIAR selepas penerbitan awam
+        if: github.event_name == 'repository_dispatch' && steps.semak.outputs.langkau != 'ya'
+        run: |
+          url="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/data.json"
+          # Semak halaman awam sebenar; cache GitHub Pages mungkin mengambil sedikit masa.
+          for cubaan in 1 2 3; do
+            if curl -fsSL --max-time 15 "$url?sync=${GITHUB_RUN_ID}-verify-$cubaan" -o .sync-public.json && python3 sync_laman.py verify --snapshot .sync-public.json --request .sync-request.json --stage public; then
+              exit 0
+            fi
+            if [ "$cubaan" != "3" ]; then sleep 10; fi
+          done
+          echo "::error::SIAR_SYNC penerbitan selesai tetapi cerapan diminta belum disahkan pada laman awam."
+          exit 1
       - name: Kekal aktif (GitHub hentikan jadual repo tanpa aktiviti 60 hari)
         run: |
           if [ $(( $(date +%s) - $(git log -1 --format=%ct) )) -gt 2592000 ]; then
