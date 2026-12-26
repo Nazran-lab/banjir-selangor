@@ -101,7 +101,7 @@ class Context(unittest.TestCase):
         duplicate=make_sensor("dup",101.9,3.4,"Identiti Kabur")
         data={"dikemas_kini":NOW,"sungai":[a,b,stale,missing,duplicate,dict(duplicate)],
               "hujan_peta":[make_rain("sifar",101.4,3.0,h=0,i=0),make_rain("lapuk",101.6,3.2,t=STALE,h=99,i=99),
-                             make_rain("tiada",101.7,3.1,h=None,i=None),make_rain("luar",100,3.1)],
+                             make_rain("tiada",101.7,3.1,t=None,h=None,i=None),make_rain("luar",100,3.1)],
               "sejarah":{lb._kunci(b):[("2026-12-27T05:45:00+08:00",4.0),(RECENT,4.2)]}}
         before=copy.deepcopy(data);c=adapt(data,self.g,self.n,groups=lambda s:[[0,1],[2],[3],[4,5]])
         self.assertEqual(data,before)
@@ -111,7 +111,12 @@ class Context(unittest.TestCase):
         self.assertEqual(c["kiraan"]["sensor_identiti_tidak_pasti"],2)
         self.assertEqual(c["kiraan"]["sensor_koordinat_tiada"],1)
         self.assertEqual(g["hujan_sah"],1)
-        self.assertEqual(next(h for h in g["hujan"] if h["nama"]=="sifar")["sejam"],0)
+        matched=next(h for h in g["hujan"] if h["nama"]=="sifar")
+        unmatched=next(h for h in g["hujan"] if h["nama"]=="tiada")
+        self.assertEqual(matched["sejam"],0)
+        self.assertEqual(matched["sumber"],"JPS Malaysia (Public InfoBanjir)")
+        self.assertEqual((unmatched["sejam"],unmatched["hari_ini"],unmatched["masa"]),(None,None,None))
+        self.assertEqual(unmatched["sumber"],"Tiada bacaan; sumber cerapan tidak disahkan")
         self.assertIsNone(next(h for h in g["hujan"] if h["nama"]=="lapuk")["sejam"])
         self.assertEqual(c["kiraan"]["hujan_luar"],1)
 
@@ -168,13 +173,13 @@ const ids=['lembangan-panel','lembangan-pilih','lembangan-stesen','lembangan-rin
 const E=Object.fromEntries(ids.map(id=>[id,node(id)]));const at=n=>E['lembangan-'+n];
 global.window={};global.document={getElementById:id=>E[id],createElement:node};
 const row=(id,n,extra={})=>({id,nama:n,daerah:'Sepang',lat:3.1,lon:101.5,aras:'normal',paras:3.1,masa:'2026-12-27T06:45:00+08:00',sumber:'JPS Selangor',...extra});
-const b={id:1,nama:'REKAAN UJIAN',sensor:3,sungai:[row('r1','Pertama'),row('r2','Kedua',{lat:3.11,trend:[.1,1]}),row('r3','Lapuk',{masa:'2026-12-27T02:00:00+08:00',aras:'bahaya'})],hujan:[{id:'h1',nama:'Sifar',lat:3.11,lon:101.5,masa:'2026-12-27T06:45:00+08:00',sejam:0,hari_ini:null,sumber:'JPS Selangor'}],geometri:{fail:'lembangan/1-aaaaaaaaaaaa.geojson'}};
+const b={id:1,nama:'REKAAN UJIAN',sensor:3,sungai:[row('r1','Pertama'),row('r2','Kedua',{lat:3.11,trend:[.1,1]}),row('r3','Lapuk',{masa:'2026-12-27T02:00:00+08:00',aras:'bahaya'})],hujan:[{id:'h1',nama:'Sifar',lat:3.11,lon:101.5,masa:'2026-12-27T06:45:00+08:00',sejam:0,hari_ini:null,sumber:'JPS Malaysia (Public InfoBanjir)'}],geometri:{fail:'lembangan/1-aaaaaaaaaaaa.geojson'}};
 const d={schema:1,masa_semakan:at('panel').dataset.masa,masa_ambil_gis:at('panel').dataset.masa,kiraan:{sensor_padan:3},jumlah_sensor:3,lembangan:{'1':b}};
 const calls=[];global.fetch=async url=>{calls.push(url);return {ok:url.startsWith('data.json'),json:async()=>({lembangan:d})}};
 const m={removeLayer(){},fitBounds(){}},L={geoJSON(){throw Error('unexpected')}};
 eval(fs.readFileSync('lembangan-ui.js','utf8'));window.pasangLembangan(m,L);
 const tick=()=>new Promise(r=>setImmediate(r));const flatten=n=>[n.textContent,...n.childNodes.map(flatten)].join(' ');
-(async()=>{assert.equal(calls.length,0);at('panel').open=true;at('panel').handlers.toggle();await tick();assert.equal(calls.length,1);at('pilih').value='1';at('pilih').handlers.change();await tick();assert.equal(calls.length,2);assert.match(flatten(at('ringkas')),/2\/3 lokasi sungai/);assert.doesNotMatch(flatten(at('ringkas')),/Bahaya/);assert.match(at('status').textContent,/tidak dapat dimuatkan/);at('stesen').value='r1';at('stesen').handlers.change();assert.match(flatten(at('konteks')),/Kedua/);assert.doesNotMatch(flatten(at('konteks')),/Lapuk/);assert.match(flatten(at('konteks')),/0\.0 mm sejam lalu/);assert.match(flatten(at('konteks')),/tiada bacaan hari ini/);assert.match(flatten(at('konteks')),/tidak membuktikan hubungan hulu-hilir/);console.log('UI PASS')})().catch(e=>{console.error(e);process.exitCode=1});
+(async()=>{assert.equal(calls.length,0);at('panel').open=true;at('panel').handlers.toggle();await tick();assert.equal(calls.length,1);at('pilih').value='1';at('pilih').handlers.change();await tick();assert.equal(calls.length,2);assert.match(flatten(at('ringkas')),/2\/3 lokasi sungai/);assert.doesNotMatch(flatten(at('ringkas')),/Bahaya/);assert.match(at('status').textContent,/tidak dapat dimuatkan/);at('stesen').value='r1';at('stesen').handlers.change();assert.match(flatten(at('konteks')),/Kedua/);assert.doesNotMatch(flatten(at('konteks')),/Lapuk/);assert.match(flatten(at('konteks')),/0\.0 mm sejam lalu/);assert.match(flatten(at('konteks')),/JPS Malaysia \(Public InfoBanjir\)/);assert.match(flatten(at('konteks')),/tiada bacaan hari ini/);assert.match(flatten(at('konteks')),/tidak membuktikan hubungan hulu-hilir/);console.log('UI PASS')})().catch(e=>{console.error(e);process.exitCode=1});
 """
         subprocess.run(["node","-e",script],check=True,capture_output=True,text=True)
 

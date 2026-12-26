@@ -70,6 +70,7 @@ window.pasangLembangan = function (m, L) {
     put(summary,'p',valid.length+'/'+b.sungai.length+' lokasi sungai ada bacaan sah semasa; '+(b.sungai.length-valid.length)+' tanpa bacaan semasa.');
     put(summary,'p',b.sensor+' sensor fizikal dipadankan, '+b.sungai.length+' lokasi unik yang dapat disahkan geografinya. Sensor tanpa koordinat atau padanan pasti tidak dimasukkan dalam lembangan.');
     put(summary,'p',rain.length+'/'+b.hujan.length+' lokasi hujan ada bacaan sah semasa. '+rain.filter(x=>Number.isFinite(x.sejam)&&x.sejam===0).length+' lokasi mencatat 0 mm sejam lalu (bacaan sifar sah).');
+    put(summary,'p','Koordinat lokasi hujan daripada peta JPS Selangor; cerapan hujan yang dipadankan daripada JPS Malaysia (Public InfoBanjir). Titik tanpa bacaan bukan cerapan 0 mm.');
     const worst=valid.slice().sort((a,b)=>Object.keys(status).indexOf(b.aras)-Object.keys(status).indexOf(a.aras))[0];
     if(worst) put(summary,'p','Status tertinggi dicerap di lokasi '+worst.nama+': '+fmtRiver(worst)+' · '+time(worst.masa)+' · '+worst.sumber+'. Ini status di stesen, bukan seluruh lembangan.');
     else put(summary,'p','Tiada bacaan sungai sah semasa; keadaan lembangan tidak dapat disimpulkan.');

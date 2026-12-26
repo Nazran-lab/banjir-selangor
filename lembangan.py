@@ -226,12 +226,18 @@ def build_context(data, grouped, names, meta, group_indices, representatives, is
             continue
         ok=fresh(h.get("masa"),now)
         hour=h.get("sejam");day=h.get("hari_ini")
+        # baca_peta/sandaran_peta only supplies locations with null readings.
+        # Measured rainfall values enter hujan_peta via baca_hujan (PIB).
+        # Do not attribute an unmatched coordinate or missing observation to PIB.
+        has_observation = bool(timestamp(h.get("masa"))) and any(finite(v) and v>=0 for v in (hour,day))
+        source = ("JPS Malaysia (Public InfoBanjir)" if has_observation
+                  else "Tiada bacaan; sumber cerapan tidak disahkan")
         hour=hour if ok and finite(hour) and hour>=0 else None
         day=day if ok and timestamp(h.get("masa")).date()==timestamp(now).date() and finite(day) and day>=0 else None
         basin[str(bid)]["hujan"].append({"id":f"h{n}","nama":h.get("nama") or "Titik hujan",
             "kod":h.get("kodp") or h.get("kod") or None,"lat":h.get("lat"),"lon":h.get("lon"),
             "sejam":hour,"hari_ini":day,"masa":h.get("masa") if timestamp(h.get("masa")) else None,
-            "sumber":"JPS Selangor (rekod hujan)"})
+            "sumber":source})
     for b in basin.values():
         b["sungai"].sort(key=lambda s:(s["nama"].casefold(),s["id"]))
         b["hujan"].sort(key=lambda s:(s["nama"].casefold(),s["id"]))
