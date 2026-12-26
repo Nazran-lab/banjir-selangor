@@ -2138,6 +2138,95 @@ def bacaan_semasa(s, kini):
             dt.timedelta(0) <= bila - t <= dt.timedelta(hours=BACAAN_LAMA_JAM))
 
 
+
+def pantau_stesen(data, lama):
+    """Dua peranan pemantauan bagi satu cerapan: pemulihan dan bacaan aktif.
+
+    Jalankan selepas semua tapisan, tanpa membaca sumber sekali lagi atau
+    menukar bacaan. Status di sini mengikut tapisan laman, bukan pengesahan
+    keadaan fizikal alat oleh JPS.
+    """
+    import collections
+
+    def ident(s):
+        # ID mentah boleh dikongsi oleh dua stesen (mis. Batu 9 / Batu 20).
+        # Nama penuh (termasuk F2) dan daerah dikekalkan bersama kod.
+        def norm(v):
+            return " ".join(str(v or "").casefold().split())
+        d = norm(s.get("daerah"))
+        n = norm(s.get("nama_asal") or s.get("nama"))
+        if not d or not n:
+            return None
+        return (norm(s.get("kod")), d, n)
+
+    def indeks(baris):
+        kira = collections.Counter(ident(s) for s in baris)
+        return ({ident(s): s for s in baris if ident(s) is not None and kira[ident(s)] == 1},
+                [s for s in baris if ident(s) is None or kira[ident(s)] > 1])
+
+    def rekod(s):
+        return {k: s.get(k) for k in ("kod", "id", "nama", "nama_asal", "daerah",
+                                      "paras", "aras", "masa", "sumber")}
+
+    kini = data.get("dikemas_kini")
+    sungai = data.get("sungai") or []
+    lama = lama if isinstance(lama, dict) else {}
+    dahulu, _ = indeks(lama.get("sungai") or [])
+    sekarang, kabur = indeks(sungai)
+    aktif, tanpa, pulih, baru_tiada, berubah, hilang = [], [], [], [], [], []
+    for k, s in sekarang.items():
+        r = rekod(s)
+        sah = bacaan_semasa(s, kini)
+        if not sah:
+            # Jangan beri nilai lama/tidak sah kepada pengguna sebagai bacaan semasa.
+            r.update(paras=None, aras=None)
+        (aktif if sah else tanpa).append(r)
+        old = dahulu.get(k)
+        if old is None or _masa(lama.get("dikemas_kini")) is None:
+            continue
+        dahulu_sah = bacaan_semasa(old, lama.get("dikemas_kini"))
+        if sah and not dahulu_sah:
+            t, t_lama = _masa(s.get("masa")), _masa(old.get("masa"))
+            if t is not None and (t_lama is None or t > t_lama):
+                pulih.append(r | {"masa_sebelum": old.get("masa")})
+        elif dahulu_sah and not sah:
+            baru_tiada.append(r | {"masa_sebelum": old.get("masa")})
+        elif sah and dahulu_sah and old.get("aras") != s.get("aras"):
+            berubah.append(r | {"aras_sebelum": old.get("aras")})
+    # Kekalkan rekod stesen yang hilang dalam senarai pantauan (bukan
+    # daftar sensor atau jumlah lokasi awam), walaupun hilang beberapa kitaran.
+    tunggu = {k: s for k, s in dahulu.items()}
+    for s in (lama.get("pemantauan_stesen") or {}).get("tidak_ditemui") or []:
+        k = ident(s)
+        if k is not None:
+            tunggu.setdefault(k, s)
+    for k, s in tunggu.items():
+        if k not in sekarang and not any(ident(x) == k for x in kabur):
+            hilang.append(rekod(s) | {"paras": None, "aras": None})
+
+    # Bilangan lokasi awam berasingan daripada bilangan sensor fizikal.
+    lokasi = kumpul_lokasi(sungai, kini)
+    lokasi_aktif = sum(bacaan_semasa(x, kini) for x in lokasi)
+    data["pemantauan_stesen"] = {
+        "masa_semakan": kini,
+        "rujukan_sebelum": lama.get("dikemas_kini"),
+        "aktif": aktif,
+        "tanpa_bacaan": tanpa,
+        "identiti_tidak_pasti": [rekod(s) for s in kabur],
+        "pulih": pulih,
+        "baru_tiada": baru_tiada,
+        "berubah_status": berubah,
+        "tidak_ditemui": hilang,
+        "jumlah_sensor": len(sungai),
+        "jumlah_lokasi": len(lokasi),
+        "lokasi_aktif": lokasi_aktif,
+        "lokasi_tanpa_bacaan": len(lokasi) - lokasi_aktif,
+    }
+    log(f"Pemantauan stesen: {len(aktif)} sensor aktif, {len(tanpa)} tanpa bacaan sah, "
+        f"{len(kabur)} identiti tidak pasti; {len(pulih)} pulih, {len(baru_tiada)} baru tiada bacaan, "
+        f"{len(hilang)} tidak ditemui; {lokasi_aktif}/{len(lokasi)} lokasi aktif.")
+
+
 def jana_html(data, contoh=None):
     kini = data["dikemas_kini"]
     sungai = kumpul_lokasi(data["sungai"], kini=kini)  # satu rekod bagi setiap lokasi (sensor berkembar dikira sekali)
@@ -3236,6 +3325,11 @@ def main():
         data["semakan"] = []
     data["kembar"] = [[_kunci(data["sungai"][i]) for i in g] for g in kumpulan_kembar(data["sungai"]) if len(g) > 1]
     data["lokasi_berasingan"] = LOKASI_BERASINGAN
+    try:
+        pantau_stesen(data, lama)
+    except Exception as e:
+        log(f"Pemantauan stesen: ralat ({type(e).__name__}: {e})")
+        data["pemantauan_stesen"] = {"masa_semakan": data.get("dikemas_kini"), "ralat": type(e).__name__}
     os.makedirs(a.keluar, exist_ok=True)
     if data.get("met"):
         data["met"]["peta"] = jana_peta_met(data["met"], a.keluar)
