@@ -1373,12 +1373,14 @@ def kumpulan_kembar(sungai):
     return list(kump.values())
 
 
-def kumpul_lokasi(sungai):
-    """Satu rekod bagi setiap lokasi: sensor yang status paling tinggi mewakili lokasi (sama status: JPS Selangor dahulu,
-    kemudian yang paling hampir paras bahaya). Sensor lain yang dalam talian disimpan dalam 'kembar' untuk dipaparkan."""
+def kumpul_lokasi(sungai, kini=None):
+    """Satu rekod bagi setiap lokasi. Jika masa rujukan diberi, dahulukan sensor dengan bacaan semasa,
+    kemudian status tertinggi (sama status: JPS Selangor dahulu, kemudian paling hampir paras bahaya).
+    Sensor lain yang dalam talian disimpan dalam 'kembar' untuk dipaparkan."""
     def kunci(s):
         baki = 99 if s.get("paras") is None or s.get("bahaya") is None else s["bahaya"] - s["paras"]
-        return (-_PANGKAT.get(s.get("aras"), 0), adalah_f2(s.get("nama_asal")), baki, s.get("nama") or "")
+        return (0 if kini is None or bacaan_semasa(s, kini) else 1,
+                -_PANGKAT.get(s.get("aras"), 0), adalah_f2(s.get("nama_asal")), baki, s.get("nama") or "")
     out = []
     for ids in kumpulan_kembar(sungai):
         ahli = sorted((sungai[i] for i in ids), key=kunci)
@@ -2099,30 +2101,58 @@ def _met_zoom(k, x, zm, v, alt, pt):
     return f"<div class='metz'>{peta}{zoom}</div>"
 
 
+def bacaan_semasa(s, kini):
+    """Bacaan berstatus sah dalam had umur sedia ada sistem (bukan piawaian rasmi JPS)."""
+    t = _masa(s.get("masa"))
+    bila = _masa(kini)
+    return (s.get("paras") is not None and s.get("aras") in ARAS and
+            t is not None and bila is not None and
+            dt.timedelta(0) <= bila - t <= dt.timedelta(hours=BACAAN_LAMA_JAM))
+
+
 def jana_html(data, contoh=None):
     kini = data["dikemas_kini"]
-    sungai = kumpul_lokasi(data["sungai"])  # satu rekod bagi setiap lokasi (sensor berkembar dikira sekali)
+    sungai = kumpul_lokasi(data["sungai"], kini=kini)  # satu rekod bagi setiap lokasi (sensor berkembar dikira sekali)
     sej = data.get("sejarah") or {}
-    kira = {k: sum(1 for s in sungai if (s["aras"] or "luar") == k) for k in ARAS + ["luar"]}
+    # Tajuk utama merujuk hanya kepada bacaan dengan masa pemerhatian semasa.
+    # Lokasi yang luar talian, lapuk atau tanpa masa tidak membuktikan paras normal.
+    semasa_sungai = [s for s in sungai if bacaan_semasa(s, kini)]
+    kira = {k: sum(1 for s in semasa_sungai if s["aras"] == k) for k in ARAS}
+    tanpa_semasa = len(sungai) - len(semasa_sungai)
+    # Rekod paparan sahaja: jangan gambarkan bacaan tanpa masa sah sebagai status semasa
+    # dalam jadual/peta. Rekod asal data.json tidak diubah di sini.
+    for s in sungai:
+        if not bacaan_semasa(s, kini):
+            s.update(paras=None, aras=None)
+        s["kembar"] = [k for k in s.get("kembar", []) if bacaan_semasa(k, kini)]
     # paling teruk dahulu; dalam status sama, yang paling hampir paras bahaya dahulu
-    naik = sorted([s for s in sungai if s["aras"] in ("waspada", "amaran", "bahaya")],
+    naik = sorted([s for s in semasa_sungai if s["aras"] in ("waspada", "amaran", "bahaya")],
                   key=lambda s: (-ARAS.index(s["aras"]), (s.get("bahaya") or 99) - (s["paras"] or 0), s["nama"]))
     met = data.get("met") or {}
     amaran_met = met.get("amaran") or []
-    tahap = next((k for k in ("bahaya", "amaran", "waspada") if kira[k]), "normal")
+    tahap = next((k for k in ("bahaya", "amaran", "waspada") if kira[k]),
+                 "normal" if semasa_sungai else "luar")
+    daerah_gagal = data.get("sungai_gagal_daerah") or []
+    kelas_hero = "luar" if tahap == "normal" and (tanpa_semasa or daerah_gagal) else tahap
 
-    # --- tajuk utama: dapatan, bukan label
+    # --- tajuk utama: dapatan berdasarkan bacaan, bukan jaminan seluruh negeri
     atas = [s for s in naik if s["aras"] == tahap]
-    if tahap == "normal":
-        tajuk = "Semua sungai di Selangor berada pada paras normal"
+    if tahap == "luar":
+        tajuk = "Bacaan semasa belum mencukupi"
+        pil = "Data semasa tidak mencukupi"
+    elif tahap == "normal":
+        tajuk = f"{len(semasa_sungai)} lokasi pemantauan sungai mencatat paras normal"
+        pil = "Liputan bacaan terhad" if tanpa_semasa or daerah_gagal else "Bacaan stesen semasa"
     elif len(atas) == 1:
         s = atas[0]
         tajuk = f"{s['nama']} pada paras {LABEL[tahap].lower()}"
     else:
         tajuk = f"{_bil(len(atas)).capitalize()} stesen sungai pada paras {LABEL[tahap].lower()}"
+    if tahap in ("waspada", "amaran", "bahaya"):
+        pil = "Paras " + LABEL[tahap]
     lain = []
     for k in ("amaran", "waspada"):
-        if k != tahap and ARAS.index(k) < ARAS.index(tahap) and kira[k]:
+        if tahap in ARAS and k != tahap and ARAS.index(k) < ARAS.index(tahap) and kira[k]:
             lain.append(f"{_bil(kira[k]).capitalize()} stesen lain pada paras {LABEL[k].lower()}")
     if tahap != "normal" and len(atas) == 1 and atas[0].get("sungai"):
         lain.insert(0, f"{atas[0]['sungai']}, {atas[0]['daerah']}")
@@ -2134,7 +2164,14 @@ def jana_html(data, contoh=None):
     pasang_html, pasang_ayat = air_pasang_html(_kini_myt.date(), _kini_myt)
     if pasang_ayat:
         lain.append(pasang_ayat)
-    sub = ". ".join(lain) + ("." if lain else "")
+    if sungai:
+        lain.append(f"{len(semasa_sungai)} daripada {len(sungai)} lokasi dalam rekod mempunyai bacaan sah "
+                    f"tidak melebihi {BACAAN_LAMA_JAM} jam; {tanpa_semasa} lokasi tanpa bacaan semasa yang sah")
+    else:
+        lain.append("Tiada lokasi mempunyai bacaan semasa yang sah")
+    if daerah_gagal:
+        lain.append("Data tidak lengkap bagi daerah " + ", ".join(daerah_gagal))
+    sub = ". ".join(lain) + "."
     utama = atas[0] if atas else None
 
     # --- skala kiraan
@@ -2181,7 +2218,7 @@ def jana_html(data, contoh=None):
     <div id="peta" role="region" aria-label="Peta stesen paras air, hujan dan siren Selangor"></div>
     <ul class="petunjuk" aria-label="Petunjuk peta">
       <li class="kump">Paras air:</li><li><span class="ik lg">{ikon_air(WARNA_STATUS["bahaya"])}</span>Bahaya</li><li><span class="ik lg">{ikon_air(WARNA_STATUS["amaran"], gelap=True)}</span>Amaran</li><li><span class="ik lg">{ikon_air(WARNA_STATUS["waspada"], gelap=True)}</span>Waspada</li>
-      <li><span class="ik lg">{ikon_air(WARNA_STATUS["normal"])}</span>Normal</li><li><span class="ik lg">{ikon_air(WARNA_STATUS["luar"])}</span>Luar talian</li>
+      <li><span class="ik lg">{ikon_air(WARNA_STATUS["normal"])}</span>Normal</li><li><span class="ik lg">{ikon_air(WARNA_STATUS["luar"])}</span>Tiada bacaan semasa</li>
       <li class="pisah"><span class="ik lg">{ikon_hujan(1)}{ikon_hujan(3)}</span>Hujan sejam lalu (lebih banyak titis, lebih lebat)</li>{'<li><span class="ik lg">' + ikon_siren(WARNA_STATUS["amaran"], True) + ikon_siren(WARNA_STATUS["bahaya"], True) + '</span>Siren (jingga: Amaran, merah: Bahaya)</li>' if siren_titik else ''}{'<li><span class="pin-pasang lg"><svg viewBox="0 0 20 12" aria-hidden="true"><path d="M1 8c3-4 5-4 8 0s5 4 9 0M1 4c3-4 5-4 8 0s5 4 9 0"/></svg></span>Air pasang besar (waktu puncak seterusnya)</li>' if pasang_titik else ''}
     </ul>
   </div>
@@ -2276,8 +2313,10 @@ def jana_html(data, contoh=None):
                           f"<ol class='hujan' style='--had:{HUJAN_LEBAT_MM / puncak * 100:.1f}%'>{bar}</ol>"
                           f"<p class='kecil'>Garis putus-putus menandakan 31 mm sejam, iaitu had hujan lebat."
                           f"{' Senarai ini menunjukkan 15 stesen dengan bacaan tertinggi.' if len(ada) > 15 else ''}</p>")
+        elif semasa:
+            hujan_html = f"<p class='tenang'>Tiada hujan dicatatkan dalam sejam yang lalu di {len(semasa)} stesen dengan bacaan semasa.</p>"
         else:
-            hujan_html = f"<p class='tenang'>Tiada hujan dicatatkan dalam sejam yang lalu di {len(semasa)} stesen hujan di Selangor.</p>"
+            hujan_html = "<p class='kecil'>Tiada bacaan hujan semasa yang sah. Keadaan hujan tidak dapat ditentukan.</p>"
 
     # --- PPS
     pps = data.get("pps")
@@ -2362,7 +2401,8 @@ def jana_html(data, contoh=None):
         lipat.append(
             f"<details class='nd {t}' id='d-{_slug(d)}'><summary>"
             f"<span class='nd-tahap {t}'>{LABEL[t]}</span><span class='nd-nama'>{e(d)}</span>"
-            f"<span class='kecil'>{len(ss)} stesen: {', '.join(kira_d)}</span>{dekat}</summary>"
+            f"<span class='kecil'>{len(ss)} lokasi dengan bacaan semasa: {', '.join(kira_d)}"
+            f"{'; ' + str(luar) + ' tanpa bacaan semasa' if luar else ''}</span>{dekat}</summary>"
             f"<div class='jadual'><table class='stack semua'><caption class='sr'>Stesen paras air JPS Selangor di daerah {e(d)}</caption>"
             + KEPALA + "<tbody>" + "".join(_baris(x) for x in ss) + "</tbody></table></div></details>")
     bhg = []
@@ -2370,7 +2410,7 @@ def jana_html(data, contoh=None):
         if ringkas_naik[k]:
             bhg.append(f"<span class='titik {k}'></span><b>{LABEL[k]}:</b> {e(', '.join(ringkas_naik[k]))}")
     if ringkas_normal:
-        bhg.append(f"<span class='titik normal'></span><b>Normal:</b> {e(', '.join(ringkas_normal))}")
+        bhg.append(f"<span class='titik normal'></span><b>Normal (bacaan sah sahaja):</b> {e(', '.join(ringkas_normal))}")
     if tiada:
         kosong = "Tiada dalam data contoh" if contoh else "Tiada data"
         bhg.append(f"<span class='titik'></span><b>{kosong}:</b> {e(', '.join(tiada))}")
@@ -2384,7 +2424,9 @@ def jana_html(data, contoh=None):
                  "antara portal JPS Selangor dan portal banjir JPS Malaysia, dinilai dengan paras waspada, amaran dan "
                  "bahaya JPS Selangor. Masa bacaan setiap stesen ditunjukkan.</p>")
 
-    kad = "".join(_kad_stesen(s, kini, sej) for s in naik) or "<p class='tenang'>Tiada stesen yang melepasi paras waspada.</p>"
+    kad = "".join(_kad_stesen(s, kini, sej) for s in naik) or (
+        "<p class='tenang'>Tiada bacaan semasa yang sah untuk menilai paras sungai.</p>" if not semasa_sungai else
+        "<p class='tenang'>Tiada bacaan melebihi paras normal dalam kalangan lokasi dengan data semasa.</p>")
     panduan = "".join(
         f"<article class='panduan {k}{' kini' if k == tahap else ''}'><h3><span class='titik {k}'></span>{t}</h3><p>{e(m)}</p>"
         f"<ul>{''.join('<li>' + e(x) + '</li>' for x in senarai)}</ul></article>" for k, t, m, senarai in PANDUAN)
@@ -2423,7 +2465,7 @@ a{{color:var(--biru)}}a:focus-visible,summary:focus-visible{{outline:3px solid #
 nav.scroll{{display:flex;gap:4px 22px;overflow-x:auto;max-width:1240px;margin:0 auto;padding:10px 0 12px;font-size:15px}}
 nav.scroll a{{flex:none;color:#fff;text-decoration:none;font-weight:600;padding:4px 0}}nav.scroll a:hover{{text-decoration:underline}}
 .hero{{background:var(--h);color:var(--ht)}}
-.hero.bahaya{{--h:var(--bahaya);--ht:#fff}}.hero.amaran{{--h:var(--amaran);--ht:#0b0c0c}}.hero.waspada{{--h:var(--waspada);--ht:#0b0c0c}}.hero.normal{{--h:var(--normal);--ht:#fff}}
+.hero.bahaya{{--h:var(--bahaya);--ht:#fff}}.hero.amaran{{--h:var(--amaran);--ht:#0b0c0c}}.hero.waspada{{--h:var(--waspada);--ht:#0b0c0c}}.hero.normal{{--h:var(--normal);--ht:#fff}}.hero.luar{{--h:#505a5f;--ht:#fff}}
 .hero .lebar{{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:start}}
 .pil{{display:inline-block;background:#0b0c0c;color:#fff;font-weight:800;padding:4px 12px;font-size:15px}}
 .hero h1{{overflow-wrap:break-word;font-size:clamp(30px,5vw,52px);line-height:1.05;margin:14px 0 12px;font-weight:800;letter-spacing:-.01em}}
@@ -2452,7 +2494,7 @@ h2.bahagian{{font-size:clamp(26px,3vw,36px);line-height:1.1;margin:0 0 6px;font-
 .kawasan-alat label{{font-weight:600}}.kawasan-alat select{{font:inherit;padding:8px 10px;min-height:44px;background:var(--bg);color:var(--ink);border:2px solid var(--ink)}}
 .kawasan-hasil{{margin:0 0 18px;padding:16px 18px;border:2px solid var(--garis);background:var(--bg);outline:none}}
 .kawasan-hasil .kawasan-kotak{{border-left:10px solid var(--k,var(--normal));padding:2px 0 2px 14px;margin-bottom:14px}}
-.kawasan-hasil.bahaya{{--k:var(--bahaya)}}.kawasan-hasil.amaran{{--k:var(--amaran)}}.kawasan-hasil.waspada{{--k:var(--waspada)}}.kawasan-hasil.normal{{--k:var(--normal)}}
+.kawasan-hasil.bahaya{{--k:var(--bahaya)}}.kawasan-hasil.amaran{{--k:var(--amaran)}}.kawasan-hasil.waspada{{--k:var(--waspada)}}.kawasan-hasil.normal{{--k:var(--normal)}}.kawasan-hasil.luar{{--k:var(--luar)}}
 .kawasan-hasil h3{{margin:0 0 6px;font-size:clamp(19px,2.2vw,24px);line-height:1.25}}.kawasan-hasil p{{margin:4px 0}}
 .kawasan-grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px 24px}}
 .kawasan-senarai h4{{margin:0 0 6px;font-size:17px}}.kawasan-senarai ul{{list-style:none;margin:0;padding:0}}
@@ -2572,14 +2614,16 @@ table.semua{{min-width:0;table-layout:auto}}.semua colgroup{{display:none}}.semu
   </nav>
 </div>
 {contoh_html}
-<section class="band hero {tahap}">
+<section class="band hero {kelas_hero}">
   <div class="lebar">
     <div>
       <p class="basi" id="basi" hidden>Data di laman ini tidak dikemas kini sejak lebih sejam yang lalu. Sila semak laman JPS Selangor secara terus.</p>
       {ralat}
-      <span class="pil">{'Tiada amaran banjir' if tahap == 'normal' else 'Paras ' + LABEL[tahap]}</span>
+      <span class="pil">{e(pil)}</span>
       <h1>{e(tajuk)}</h1>
       <p class="sub">{e(sub)}</p>
+      <p class="nota-sumber">Bacaan stesen bukan jaminan keadaan bebas banjir. Untuk maklumat rasmi semasa,
+      semak <a href="https://publicinfobanjir.water.gov.my/?lang=en" style="color:inherit;text-decoration:underline">Public InfoBanjir</a> dan patuhi arahan pihak berkuasa.</p>
       {'<p class="ke-kawasan"><a class="butang putih" href="#kawasan">Semak kawasan saya</a></p>' if titik else ''}
       <p class="kecemasan"><b>999</b><span>Dalam kecemasan atau terperangkap banjir? Hubungi 999 dan patuhi arahan pihak berkuasa.</span></p>
     </div>
@@ -2735,7 +2779,7 @@ balik.addEventListener('click',()=>{zoom.hidden=true;peta.hidden=false;z.scrollI
 PETA_JS = r'''(()=>{
 const D=window.__PETA;if(!D||!window.L)return;
 const W={bahaya:'#d4351c',amaran:'#f47738',waspada:'#ffdd00',normal:'#00703c',luar:'#8a9499'};
-const LB={bahaya:'Bahaya',amaran:'Amaran',waspada:'Waspada',normal:'Normal',luar:'Luar talian'};
+const LB={bahaya:'Bahaya',amaran:'Amaran',waspada:'Waspada',normal:'Normal',luar:'Tiada bacaan semasa'};
 const Z={bahaya:4,amaran:3,waspada:2,normal:1,luar:0};
 const $=id=>document.getElementById(id);
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
@@ -2818,8 +2862,11 @@ function papar(lat,lon,sumber){
     isi='Pantau keadaan dan bersedia jika paras air terus naik.';}
   else if(srD.length){const sb=srD.some(o=>o.s>=2);tahap=sb?'bahaya':'amaran';tajuk='Ada siren JPS pada status '+(sb?'Bahaya':'Amaran')+' dalam lingkungan '+R+' km dari lokasi anda';isi='Semak keadaan sekeliling, bersedia untuk berpindah jika diarahkan dan patuhi arahan pihak berkuasa.';}
   else if(lebat.length){tahap='waspada';tajuk='Hujan lebat direkodkan dalam sejam yang lalu berhampiran lokasi anda';isi='Banjir kilat boleh berlaku walaupun paras sungai masih normal. Elakkan kawasan rendah.';}
-  else if(sD.length){tajuk='Tiada stesen pada paras Waspada, Amaran atau Bahaya dalam lingkungan '+R+' km dari lokasi anda';isi='Semua stesen paras air JPS Selangor yang berhampiran berada pada paras normal atau luar talian.';}
-  else{tajuk='Tiada stesen paras air JPS Selangor dalam lingkungan '+R+' km dari lokasi anda';isi=S.length?'Stesen paling hampir ialah '+S[0].n+', '+km(S[0].d)+' dari lokasi anda ('+LB[S[0].a]+').':'';}
+  else if(sD.length){const n=sD.filter(o=>o.a==='normal').length;const tiada=sD.length-n;
+    if(n){tahap=tiada?'luar':'normal';tajuk=n+' lokasi pemantauan dengan bacaan semasa mencatat paras normal dalam lingkungan '+R+' km';
+      isi=tiada+' lokasi tanpa bacaan semasa yang sah. Paras normal di stesen tidak bermakna kawasan bebas banjir.';}
+    else{tahap='luar';tajuk='Bacaan semasa belum mencukupi dalam lingkungan '+R+' km';isi='Semak Public InfoBanjir dan patuhi arahan pihak berkuasa.';}}
+  else{tahap='luar';tajuk='Tiada stesen paras air JPS Selangor dalam lingkungan '+R+' km dari lokasi anda';isi=S.length?'Stesen paling hampir ialah '+S[0].n+', '+km(S[0].d)+' dari lokasi anda ('+LB[S[0].a]+').':'';}
   const luar=S.length&&S[0].d>40;
   hasil.replaceChildren();hasil.hidden=false;hasil.className='kawasan-hasil '+tahap;
   const k=el('div','kawasan-kotak');k.appendChild(el('h3',null,tajuk));if(isi)k.appendChild(el('p',null,isi));
