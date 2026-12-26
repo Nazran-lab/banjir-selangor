@@ -514,22 +514,39 @@ def _pib_indeks_json(raw, bila):
         x = xs[0]
         p = {"nama": str(x.get("b") or ""), "daerah": str(x.get("e") or "")}
         k = _pib_ident(p)
-        if not all(k) or nama.get(k) != [idg] or str(x.get("f") or "").strip().upper() != "SELANGOR":
+        if not k[1] or not k[2] or nama.get(k) != [idg] or str(x.get("f") or "").strip().upper() != "SELANGOR":
             continue
         if "WL" not in str(x.get("i") or "").upper().replace(" ","").split(","):
             continue
         m, wl = _masa(x.get("q")), _pib_nombor(x.get("m"))
-        status = PIB_STATUS.get(x.get("n"))
+        status = PIB_STATUS.get(str(x.get("n") or ""))
         if not status or not _pib_segar(m,bila) or not paras_munasabah(wl):
             continue
         out[idg] = dict(p, graf_id=idg, paras=wl, masa=_iso(m), status=status)
     return out
 
 
+def _pib_json_lengkap(raw, js):
+    """Tidak langkau HTML jika liputan JSON belum pasti: stesen baru, ralat,
+    data lapuk, bukan F2 atau format rosak yang tidak dapat disahkan."""
+    if not isinstance(raw,list) or not raw:
+        return False
+    for x in raw:
+        if not isinstance(x,dict) or not isinstance(x.get("f"),str):
+            return False
+        if x["f"].strip().upper() != "SELANGOR":
+            continue
+        if not isinstance(x.get("i"),str) or not x["i"].strip():
+            return False
+        if "WL" in x["i"].upper().replace(" ","").split(",") and str(x.get("a") or "").strip() not in js:
+            return False
+    return True
+
+
 def _pib_padanan_lama(lama, stesen, bila):
     """Cache lintas endpoint hanya boleh digunakan jika disahkan dalam 3 jam,
     identiti rujukan kekal dan tiga ambang masih sama; tiada rekaan ID."""
-    cache = (lama or {}).get("pib_padanan_json") or {}
+    cache = (lama.get("pib_padanan_json") if isinstance(lama,dict) else {}) or {}
     out = {}
     if not isinstance(cache, dict) or not isinstance(cache.get("stesen"), list):
         return {}, cache
@@ -584,21 +601,39 @@ def _pib_pilih_json(html_rows, js, cache, stesen, bila):
             graf.setdefault(p["graf_id"], []).append(p)
     disahkan = 0
     for idg, ps in graf.items():
-        # Jika HTML hari ini bercanggah identiti/ambang, jangan guna padanan lama ID ini.
-        pad.pop(idg,None)
-        if len(ps) != 1 or idg not in js:
+        # Kekalkan cache sah jika JSON gagal atau masa cerapan berlainan; jangan
+        # panjangkan hayatnya. Percanggahan identiti/ambang/cerapan sama masa membatalkan ID.
+        if len(ps) != 1:
+            pad.pop(idg,None)
             continue
         p = ps[0]
         r = _pib_sahkan_ruj(p,stesen)
-        j = _pib_json_calon(p,js[idg],bila) if r else None
-        if not j or sum(_pib_ident(p)==_pib_ident(x) for x in html_rows)!=1:
+        old = pad.get(idg)
+        if not r or sum(_pib_ident(p)==_pib_ident(x) for x in html_rows)!=1:
+            pad.pop(idg,None)
             continue
-        if _masa(p.get("masa")) != _masa(j["masa"]) or abs(p["paras"]-j["paras"]) > .005:
+        if old and (_pib_ident(old)!=_pib_ident(p) or old.get("ruj")!=_pib_ref_kunci(r)
+                    or any(abs(old[k]-p[k])>.005 for k in PIB_AMBANG)):
+            pad.pop(idg,None)
+        if idg not in js:
+            continue
+        j = _pib_json_calon(p,js[idg],bila)
+        if not j:
+            pad.pop(idg,None)
+            continue
+        if _masa(p.get("masa")) != _masa(j["masa"]):
+            continue
+        if abs(p["paras"]-j["paras"]) > .005:
+            pad.pop(idg,None)
             continue
         pad[idg] = {k:p.get(k) for k in ("id","nama","daerah","normal","waspada","amaran","bahaya","graf_id")} | {
             "disahkan":_iso(bila),"ruj":_pib_ref_kunci(r), "masa_sah":j["masa"], "paras_sah":j["paras"],
             "nama_json":" ".join(js[idg]["nama"].casefold().split())}
         disahkan += 1
+    # HTML records may announce an ID change; retire the former graph ID
+    # rather than silently adding it on the next outage.
+    pad = {idg:p for idg,p in pad.items() if not any(_pib_ident(p)==_pib_ident(h) and
+            h.get("graf_id") and h["graf_id"]!=idg for h in html_rows)}
     # Drop ambiguous cached identities, including duplicate physical IDs.
     pad = {idg:p for idg,p in pad.items() if sum(_pib_ident(p)==_pib_ident(x) for x in pad.values())==1}
     tambahan = []
@@ -617,27 +652,38 @@ def baca_pib_sumber(lama, stesen, bila, jps_ok):
     HTML gagal. Jika semua liputan telah disahkan, JSON diutamakan sehingga
     semakan/jurang/percanggahan memerlukan HTML. Satu permintaan/endpoint
     maksimum satu kitaran; sumber/ambang dan penapisan sedia ada kekal."""
-    cache, metadata = _pib_padanan_lama(lama,stesen,bila)
+    try:
+        cache, metadata = _pib_padanan_lama(lama,stesen,bila)
+    except Exception as e:
+        log(f"PIB cache tidak sah ({type(e).__name__}); cuba HTML")
+        cache,metadata = {},{}
     metadata = metadata if isinstance(metadata,dict) else {}
     semak = _masa(metadata.get("masa_semakan"))
     segar = _pib_segar(semak,bila,PIB_SEMAK_MINIT/60)
     cubaan_lalu = _masa(metadata.get("masa_cubaan"))
     baru_cuba = _pib_segar(cubaan_lalu,bila,PIB_SEMAK_MINIT/60)
-    js, html_rows, cubaan_json = {}, [], False
+    js, html_rows, cubaan_json, liputan_lengkap = {}, [], False, False
 
     def baca_json():
-        nonlocal cubaan_json
+        nonlocal cubaan_json,liputan_lengkap
         cubaan_json = True
         try:
-            return _pib_indeks_json(baca_pib_json(),bila)
+            raw = baca_pib_json()
+            indeks = _pib_indeks_json(raw,bila)
+            liputan_lengkap = _pib_json_lengkap(raw,indeks)
+            return indeks
         except Exception as e:
             log(f"PIB JSON: tidak dapat dibaca ({type(e).__name__})")
             return {}
 
     if not jps_ok and cache and metadata.get("lengkap") is True and segar:
         js = baca_json()
-        calon, _, _ = _pib_pilih_json([],js,cache,stesen,bila)
-        if len(calon)==len(cache) and len(js)==len(cache):
+        try:
+            calon, _, _ = _pib_pilih_json([],js,cache,stesen,bila)
+        except Exception as e:
+            log(f"PIB JSON: padanan gagal ({type(e).__name__}); cuba HTML")
+            calon=[]
+        if liputan_lengkap and len(calon)==len(cache) and len(js)==len(cache):
             return calon, {"masa_semakan":metadata["masa_semakan"],"masa_cubaan":_iso(bila),"lengkap":True,"stesen":list(cache.values())}, {
                 "laluan":"json","calon_json":len(calon),"padanan_disahkan":len(cache)}
 
@@ -653,12 +699,16 @@ def baca_pib_sumber(lama, stesen, bila, jps_ok):
     if perlu and not cubaan_json:
         js = baca_json()
     tambah, pad, disahkan = [], cache, 0
-    if js:
-        tambah, pad, disahkan = _pib_pilih_json(html_rows,js,cache,stesen,bila)
+    if js or html_rows:
+        try:
+            tambah, pad, disahkan = _pib_pilih_json(html_rows,js,cache,stesen,bila)
+        except Exception as e:
+            log(f"PIB JSON: padanan gagal ({type(e).__name__}); kekalkan HTML")
+            tambah,pad,disahkan = [],{},0
     # Never extend validation age on a JSON-only read or failed bootstrap.
     if html_rows and js:
         semak = bila
-    lengkap = bool(html_rows and js and disahkan==len(html_rows)==len(js))
+    lengkap = bool(liputan_lengkap and html_rows and js and disahkan==len(html_rows)==len(js))
     if not html_rows:
         lengkap = metadata.get("lengkap") is True and bool(pad)
     m = {"masa_semakan":_iso(semak),"masa_cubaan":_iso(bila if cubaan_json else cubaan_lalu),
