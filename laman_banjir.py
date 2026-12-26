@@ -2173,7 +2173,8 @@ def pantau_stesen(data, lama):
     lama = lama if isinstance(lama, dict) else {}
     dahulu, _ = indeks(lama.get("sungai") or [])
     sekarang, kabur = indeks(sungai)
-    aktif, tanpa, pulih, baru_tiada, berubah, hilang = [], [], [], [], [], []
+    aktif, tanpa, pulih, baru_tiada, berubah, hilang, ditemui_semula = [], [], [], [], [], [], []
+    belum_ditemui, _ = indeks((lama.get("pemantauan_stesen") or {}).get("tidak_ditemui") or [])
     for k, s in sekarang.items():
         r = rekod(s)
         sah = bacaan_semasa(s, kini)
@@ -2182,6 +2183,11 @@ def pantau_stesen(data, lama):
             r.update(paras=None, aras=None)
         (aktif if sah else tanpa).append(r)
         old = dahulu.get(k)
+        pernah_hilang = belum_ditemui.get(k)
+        if old is None and pernah_hilang is not None and sah and _masa(lama.get("dikemas_kini")) is not None:
+            t, t_lama = _masa(s.get("masa")), _masa(pernah_hilang.get("masa"))
+            if t is not None and (t_lama is None or t > t_lama):
+                ditemui_semula.append(r | {"masa_sebelum": pernah_hilang.get("masa")})
         if old is None or _masa(lama.get("dikemas_kini")) is None:
             continue
         dahulu_sah = bacaan_semasa(old, lama.get("dikemas_kini"))
@@ -2196,10 +2202,8 @@ def pantau_stesen(data, lama):
     # Kekalkan rekod stesen yang hilang dalam senarai pantauan (bukan
     # daftar sensor atau jumlah lokasi awam), walaupun hilang beberapa kitaran.
     tunggu = {k: s for k, s in dahulu.items()}
-    for s in (lama.get("pemantauan_stesen") or {}).get("tidak_ditemui") or []:
-        k = ident(s)
-        if k is not None:
-            tunggu.setdefault(k, s)
+    for k, s in belum_ditemui.items():
+        tunggu.setdefault(k, s)
     for k, s in tunggu.items():
         if k not in sekarang and not any(ident(x) == k for x in kabur):
             hilang.append(rekod(s) | {"paras": None, "aras": None})
@@ -2212,11 +2216,12 @@ def pantau_stesen(data, lama):
         "rujukan_sebelum": lama.get("dikemas_kini"),
         "aktif": aktif,
         "tanpa_bacaan": tanpa,
-        "identiti_tidak_pasti": [rekod(s) for s in kabur],
+        "identiti_tidak_pasti": [rekod(s) | {"paras": None, "aras": None} for s in kabur],
         "pulih": pulih,
         "baru_tiada": baru_tiada,
         "berubah_status": berubah,
         "tidak_ditemui": hilang,
+        "ditemui_semula": ditemui_semula,
         "jumlah_sensor": len(sungai),
         "jumlah_lokasi": len(lokasi),
         "lokasi_aktif": lokasi_aktif,
@@ -2224,7 +2229,8 @@ def pantau_stesen(data, lama):
     }
     log(f"Pemantauan stesen: {len(aktif)} sensor aktif, {len(tanpa)} tanpa bacaan sah, "
         f"{len(kabur)} identiti tidak pasti; {len(pulih)} pulih, {len(baru_tiada)} baru tiada bacaan, "
-        f"{len(hilang)} tidak ditemui; {lokasi_aktif}/{len(lokasi)} lokasi aktif.")
+        f"{len(hilang)} tidak ditemui, {len(ditemui_semula)} ditemui semula; "
+        f"{lokasi_aktif}/{len(lokasi)} lokasi aktif.")
 
 
 def jana_html(data, contoh=None):
