@@ -2763,6 +2763,85 @@ footer {{font-size:14px;line-height:1.6}}
   .pasang-jadual {{width:100%;font-size:13px}}
   .pasang-jadual th,.pasang-jadual td {{padding:5px 5px 5px 0}}
 }}
+/* Audit kemasan setiap seksyen: susunan, sumber, warna status dan fungsi tidak diubah. */
+nav.scroll a:focus-visible,.jenama:focus-visible,footer a:focus-visible {{color:#0b0c0c;background:#ffdd00}}
+.tema {{min-height:44px}}
+.kawasan-alat select:focus-visible {{outline:3px solid #ffdd00;outline-offset:2px}}
+.pasang-sumber summary {{padding:10px 0;min-height:44px}}
+.pasang-jadual {{background:var(--bg);border-bottom:1px solid var(--sempadan)}}
+.pasang-jadual th,.pasang-jadual td {{padding:9px 10px;line-height:1.45}}
+.pasang-jadual thead th {{font-size:14px}}
+.grid:has(>.stesen:nth-child(2):last-child) {{grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr))}}
+.stesen header {{gap:8px;flex-wrap:wrap}}
+.stesen .masa {{padding-bottom:16px}}
+.graf figcaption span {{min-width:0;overflow-wrap:anywhere}}
+.nd-tahap:not(.normal):not(.bahaya):not(.waspada):not(.amaran) {{color:#101820}}
+details.nd[open] summary {{border-bottom:1px solid var(--sempadan);border-radius:7px 7px 0 0}}
+.semua thead th {{background:var(--permukaan);border-bottom:1px solid var(--garis)}}
+.semua tbody tr:not(.kump):nth-child(even) {{background:var(--permukaan)}}
+.semua tbody th strong {{overflow-wrap:anywhere}}
+#peta .leaflet-control-layers-expanded {{padding:10px 12px;border-radius:8px}}
+#peta .leaflet-control-layers label {{line-height:1.45;padding:4px 0}}
+#peta .leaflet-control-zoom a {{width:36px;height:36px;line-height:36px}}
+#peta .leaflet-popup-content a {{color:#1d70b8}}
+.petunjuk {{padding:12px 14px;background:var(--permukaan);border:1px solid var(--sempadan);border-radius:8px}}
+.metz svg,.metz-n img {{border-radius:8px}}
+.met-peta li {{padding:4px 0;line-height:1.45}}
+.met-peta label,.metz-balik {{min-height:44px;border-radius:6px}}
+.metz-balik {{border-width:1px}}
+#cuaca .ramalan {{background:var(--bg);font-size:14px;line-height:1.35}}
+#cuaca .jadual:has(>.ramalan) {{border:1px solid var(--sempadan);border-radius:8px}}
+.ramalan th,.ramalan td {{padding:9px 7px}}
+.ramalan td {{min-width:0;overflow-wrap:break-word}}
+.ramalan td span {{font-size:14px;line-height:1.35}}
+.ramalan tbody th {{font-weight:600}}
+.ramalan tbody tr:nth-child(even) {{background:var(--permukaan)}}
+.ramalan .ikon {{width:27px;height:27px;margin-bottom:3px}}
+ol.hujan {{padding:12px 14px;background:var(--bg);border:1px solid var(--sempadan);border-radius:8px;gap:0}}
+ol.hujan li {{padding:10px 0;border-bottom:1px solid var(--sempadan)}}
+ol.hujan li:last-child {{border-bottom:none}}
+ol.hujan small {{line-height:1.4;overflow-wrap:anywhere}}
+ol.hujan b {{font-variant-numeric:tabular-nums;font-size:15px}}
+#pps>.lebar>p:not(.intro) {{background:var(--permukaan);border:1px solid var(--sempadan);border-left:5px solid var(--luar);border-radius:8px;padding:16px 18px;margin:18px 0 0}}
+.panduan p {{margin:10px 0 14px}}
+.panduan li {{margin-bottom:8px}}
+footer p:last-child {{margin-bottom:0}}
+@media(max-width:760px) {{
+  .dua {{grid-template-columns:minmax(0,1fr)}}
+  #peta {{height:clamp(320px,52vh,460px)}}
+}}
+@media(max-width:600px) {{
+  .top .lebar {{align-items:center}}
+  .jenama {{overflow-wrap:anywhere}}
+  nav.scroll a {{min-height:44px}}
+  .pasang {{padding-inline:12px}}
+  .pasang-jadual {{table-layout:fixed;font-size:13px}}
+  .pasang-jadual th,.pasang-jadual td {{padding:6px 3px;white-space:normal;overflow-wrap:anywhere;text-align:center}}
+  .pasang-jadual thead th {{font-size:12px;line-height:1.25}}
+  .pasang-jadual :is(th,td):first-child {{text-align:left}}
+  .kawasan-alat {{gap:10px}}
+  .kawasan-alat .butang {{flex-basis:100%}}
+  .kawasan-alat select {{flex:1}}
+  .petunjuk {{padding:10px 12px}}
+  #peta .leaflet-control-layers-expanded {{padding:6px 8px;font-size:12px}}
+  #peta .leaflet-control-layers label {{padding:3px 0}}
+  .ramalan th,.ramalan td {{padding:5px 10px 5px 7.5em}}
+  .ramalan td::before,.ramalan th[scope=row]::before {{margin-inline-start:-6.9em;width:6em}}
+  .ramalan td span {{font-size:14px}}
+  .ramalan .ikon {{width:24px;height:24px;margin-bottom:0}}
+  ol.hujan {{padding:8px 12px}}
+  ol.hujan li {{gap:8px}}
+  .panduan.kini {{outline-offset:1px}}
+  #pps>.lebar>p:not(.intro) {{padding:13px 14px}}
+}}
+@media(max-width:360px) {{
+  .hero h1 {{font-size:29px}}
+  .kecemasan {{gap:9px;padding:11px 12px}}
+  .kecemasan b {{padding-right:9px}}
+  .semua td {{padding-inline-start:7.4em;padding-inline-end:5px;font-size:14px}}
+  .semua td::before {{width:6.9em;margin-inline-start:-7.4em;font-size:14px}}
+  .pasang-jadual th,.pasang-jadual td {{font-size:12px;padding-inline:2px}}
+}}
 </style>
 <script>try{{const t=localStorage.getItem('tema');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}}catch(e){{}}</script>
 <script>new MutationObserver(()=>{{for(const c of document.querySelectorAll('.stack td:not([data-l]),.stack th[scope=row]:not([data-l])')){{let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}}}).observe(document,{{childList:true,subtree:true}})</script>
