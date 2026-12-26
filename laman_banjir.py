@@ -1712,11 +1712,28 @@ def _graf(s, sej):
     x = lambda t: (t - t0).total_seconds() / max(1, (t1 - t0).total_seconds()) * W
     y = lambda p: H - (p - lo) / (hi - lo) * H
     garis = "".join(f'<line x1="0" x2="{W}" y1="{y(h):.1f}" y2="{y(h):.1f}" class="g-{k}"/>' for k, h in had)
-    titik = " ".join(f"{x(t):.1f},{y(p):.1f}" for t, p in v)
+    # Jangan sambungkan garis merentasi jurang cerapan yang lebih panjang
+    # daripada had bacaan semasa sistem. Kekalkan titik terasing sebagai cerapan.
+    segmen = [[]]
+    for t, p in v:
+        if segmen[-1] and t - segmen[-1][-1][0] > dt.timedelta(hours=BACAAN_LAMA_JAM):
+            segmen.append([])
+        segmen[-1].append((t, p))
+    bentuk = []
+    for bahagian in segmen:
+        if len(bahagian) == 1:
+            t, p = bahagian[0]
+            bentuk.append(f'<circle cx="{x(t):.1f}" cy="{y(p):.1f}" r="2.5" fill="var(--ink)"/>')
+        else:
+            titik = " ".join(f"{x(t):.1f},{y(p):.1f}" for t, p in bahagian)
+            bentuk.append(f'<polyline points="{titik}"/>')
     jam = round((t1 - t0).total_seconds() / 3600)
+    nota_jurang = f'Jurang bacaan melebihi {BACAAN_LAMA_JAM} jam; garisan diputuskan.' if len(segmen) > 1 else ""
+    label = f'Paras air dalam {jam} jam yang lalu' + (f'; {nota_jurang}' if nota_jurang else "")
+    jurang = f'<span class="graf-jurang">{nota_jurang}</span>' if nota_jurang else ""
     return (f'<figure class="graf"><svg viewBox="0 0 {W} {H}" preserveAspectRatio="none" role="img" '
-            f'aria-label="Paras air dalam {jam} jam yang lalu">{garis}<polyline points="{titik}"/></svg>'
-            f'<figcaption><span>{jam} jam yang lalu</span><span>Pukul {e(_jam(s["masa"]))}</span></figcaption></figure>')
+            f'aria-label="{label}">{garis}{"".join(bentuk)}</svg>'
+            f'<figcaption><span>{jam} jam yang lalu</span><span>Pukul {e(_jam(s["masa"]))}</span>{jurang}</figcaption></figure>')
 
 
 def _tolok(s):
@@ -2342,7 +2359,7 @@ def jana_html(data, contoh=None):
     <ul class="petunjuk" aria-label="Petunjuk peta">
       <li class="kump">Paras air:</li><li><span class="ik lg">{ikon_air(WARNA_STATUS["bahaya"])}</span>Bahaya</li><li><span class="ik lg">{ikon_air(WARNA_STATUS["amaran"], gelap=True)}</span>Amaran</li><li><span class="ik lg">{ikon_air(WARNA_STATUS["waspada"], gelap=True)}</span>Waspada</li>
       <li><span class="ik lg">{ikon_air(WARNA_STATUS["normal"])}</span>Normal</li><li><span class="ik lg">{ikon_air(WARNA_STATUS["luar"])}</span>Tiada bacaan semasa</li>
-      <li class="pisah"><span class="ik lg">{ikon_hujan(1)}{ikon_hujan(3)}</span>Hujan sejam lalu (lebih banyak titis, lebih lebat)</li>{'<li><span class="ik lg">' + ikon_siren(WARNA_STATUS["amaran"], True) + ikon_siren(WARNA_STATUS["bahaya"], True) + '</span>Siren (jingga: Amaran, merah: Bahaya)</li>' if siren_titik else ''}{'<li><span class="pin-pasang lg"><svg viewBox="0 0 20 12" aria-hidden="true"><path d="M1 8c3-4 5-4 8 0s5 4 9 0M1 4c3-4 5-4 8 0s5 4 9 0"/></svg></span>Air pasang besar (waktu puncak seterusnya)</li>' if pasang_titik else ''}
+      <li class="pisah"><span class="ik lg">{ikon_hujan(1)}{ikon_hujan(3)}</span>Hujan (sejam lalu / hari ini): lebih banyak titis, lebih lebat dalam sejam lalu; awan tanpa titis bermaksud jumlah hari ini positif (sejam lalu 0 mm atau tiada bacaan).</li>{'<li><span class="ik lg">' + ikon_siren(WARNA_STATUS["amaran"], True) + ikon_siren(WARNA_STATUS["bahaya"], True) + '</span>Siren (jingga: Amaran, merah: Bahaya)</li>' if siren_titik else ''}{'<li><span class="pin-pasang lg"><svg viewBox="0 0 20 12" aria-hidden="true"><path d="M1 8c3-4 5-4 8 0s5 4 9 0M1 4c3-4 5-4 8 0s5 4 9 0"/></svg></span>Air pasang besar (waktu puncak seterusnya)</li>' if pasang_titik else ''}
     </ul>
   </div>
 </section>"""
@@ -2681,6 +2698,7 @@ h2.bahagian{{font-size:clamp(26px,3vw,36px);line-height:1.1;margin:0 0 6px;font-
 .graf polyline{{fill:none;stroke:var(--ink);stroke-width:2.5;vector-effect:non-scaling-stroke}}
 .graf line{{stroke-width:1.5;stroke-dasharray:5 4;vector-effect:non-scaling-stroke}}.graf .g-waspada{{stroke:light-dark(#b39b00,#ffdd00)}}.graf .g-amaran{{stroke:var(--amaran)}}.graf .g-bahaya{{stroke:var(--bahaya)}}
 .graf figcaption{{display:flex;justify-content:space-between;font-size:13px;color:var(--lembut)}}
+.graf figcaption:has(.graf-jurang){{flex-wrap:wrap}}.graf-jurang{{flex:0 0 100%}}
 .dua{{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:clamp(20px,4vw,48px)}}
 h3.kecil-tajuk{{font-size:20px;margin:0 0 10px}}
 .pasang{{border-left:10px solid #1d70b8;background:var(--bg);padding:12px 16px;margin-bottom:12px}}.pasang h3{{margin:0 0 6px}}.pasang ul{{margin:8px 0;padding-left:20px}}.pasang p{{margin:6px 0}}
@@ -3167,6 +3185,15 @@ const jam=iso=>{if(!iso)return'';const t=new Date(iso).getTime();if(isNaN(t))ret
 const mm=v=>v==null?'tiada bacaan':(Math.round(v*10)/10).toLocaleString('ms-MY')+' mm';
 const km=v=>v<1?Math.round(v*1000)+' m':(Math.round(v*10)/10).toLocaleString('ms-MY')+' km';
 const hujanKat=v=>v==null||v<=0?null:v<=10?'Ringan':v<=30?'Sederhana':v<=60?'Lebat':'Sangat lebat';
+// Hanya dipanggil apabila tiada cerapan positif dalam senarai hujan berdekatan.
+// Kekalkan nilai kosong berasingan daripada bacaan 0 mm, bagi kedua-dua tempoh.
+const hujanKosong=a=>{
+  const bil=k=>a.filter(o=>Number.isFinite(o[k])&&o[k]===0).length;
+  const h=bil('h'),i=bil('i');
+  return (h?'0 mm sejam lalu pada '+h+' lokasi dengan bacaan tersedia.':'Tiada bacaan hujan sejam lalu yang tersedia dalam lingkungan ini.')
+   +' '+(i?'0 mm hari ini pada '+i+' lokasi dengan jumlah harian tersedia setakat cerapan.':'Tiada jumlah hujan harian yang tersedia dalam lingkungan ini.')
+   +' Bacaan ini tidak mewakili seluruh kawasan.';
+};
 const sirenAktif=o=>o.s!=null&&o.s>=1;
 const IKA=(c,z,g)=>{const f=g?'#0b0c0c':'#fff';return '<svg class="ik-svg" viewBox="0 0 16 16" width="'+z+'" height="'+z+'" aria-hidden="true"><rect x="1.2" y="1.2" width="13.6" height="13.6" rx="3.6" fill="'+c+'" stroke="#0b0c0c" stroke-width="1.2"/><path d="M4.2 5.6h7.6" stroke="'+f+'" stroke-width="1.3" stroke-linecap="round" opacity=".75"/><path d="M3.8 9.6c1.4-1.5 2.8-1.5 4.2 0s2.8 1.5 4.2 0" fill="none" stroke="'+f+'" stroke-width="1.7" stroke-linecap="round"/></svg>'};
 const IKH=(n,z)=>{const isi=['#e6f1fa','#a9d3f2','#4a97d9','#1b4f93'][n];let t='';[7.4,10.4,13.4].slice(0,n).forEach(x=>{t+='<path d="M'+x+' 14.6l-1 2.6" stroke="#1d5fa8" stroke-width="1.7" stroke-linecap="round"/>'});return '<svg class="ik-svg" viewBox="0 0 20 20" width="'+z+'" height="'+z+'" aria-hidden="true"><path d="M6.2 12.6h8.1a3.2 3.2 0 0 0 .3-6.4A4.5 4.5 0 0 0 6 7.1a2.75 2.75 0 0 0 .2 5.5z" fill="'+isi+'" stroke="#0b3d66" stroke-width="1.3" stroke-linejoin="round"/>'+t+'</svg>'};
@@ -3211,7 +3238,7 @@ const pRingkas=(o,P)=>{const q=P.n,now=Date.now();
   const a=el('a',null,'Jadual penuh air pasang');a.href='#pasang';d.appendChild(a);
   L.marker([o.y,o.x],{icon:ic,title:'Air pasang besar '+o.d+': '+(P.kini?'sedang memuncak':'puncak '+pMasa(P.n)+' '+hariL(P.n.w)),zIndexOffset:500}).addTo(gP).bindPopup(d,{maxWidth:260})});
 const lb=(h,t)=>'<span class="ik">'+h+'</span>'+t;
-const lapis={[lb(IKA(W.normal,16),'Paras air')]:gA,[lb(IKH(2,18),'Hujan hari ini')]:gH,[lb(IKS(W.amaran,true,18),'Siren')]:gS};if(gP.getLayers().length)lapis[lb('<svg class="ik-svg" viewBox="0 0 20 12" width="18" height="11" aria-hidden="true"><path d="M1 8c3-4 5-4 8 0s5 4 9 0M1 4c3-4 5-4 8 0s5 4 9 0" fill="none" stroke="#1d70b8" stroke-width="2" stroke-linecap="round"/></svg>','Air pasang besar')]=gP;
+const lapis={[lb(IKA(W.normal,16),'Paras air')]:gA,[lb(IKH(2,18),'Hujan (sejam lalu / hari ini)')]:gH,[lb(IKS(W.amaran,true,18),'Siren')]:gS};if(gP.getLayers().length)lapis[lb('<svg class="ik-svg" viewBox="0 0 20 12" width="18" height="11" aria-hidden="true"><path d="M1 8c3-4 5-4 8 0s5 4 9 0M1 4c3-4 5-4 8 0s5 4 9 0" fill="none" stroke="#1d70b8" stroke-width="2" stroke-linecap="round"/></svg>','Air pasang besar')]=gP;
 L.control.layers(null,lapis,{collapsed:false}).addTo(m);
 
 // ---- semak kawasan: lokasi hanya digunakan dalam pelayar ini, tidak disimpan atau dihantar
@@ -3229,7 +3256,8 @@ function papar(lat,lon,sumber){
   const S=tambah(D.sungai),H=tambah(D.hujan),SR=tambah(D.siren);
   const dlm=a=>a.filter(o=>o.d<=R);
   const sD=dlm(S),naik=sD.filter(o=>Z[o.a]>=2).sort((a,b)=>Z[b.a]-Z[a.a]||a.d-b.d);
-  const hD=dlm(H).filter(o=>(o.h||0)>0||(o.i||0)>0).sort((a,b)=>(b.h||0)-(a.h||0)||(b.i||0)-(a.i||0));
+  const hSemua=dlm(H);
+  const hD=hSemua.filter(o=>(o.h||0)>0||(o.i||0)>0).sort((a,b)=>(b.h||0)-(a.h||0)||(b.i||0)-(a.i||0));
   const srD=dlm(SR).filter(sirenAktif);
   const lebat=hD.filter(o=>(o.h||0)>30);
   const tertinggi=naik.length?naik[0].a:null;
@@ -3258,8 +3286,8 @@ function papar(lat,lon,sumber){
     f.appendChild(el('strong',null,o.n));f.appendChild(el('span','kecil',' '+LB[o.a]+(o.p!=null?', '+o.p.toFixed(2)+' m':'')+' · '+km(o.d)+(o.t?' · pukul '+jam(o.t):'')));return f},
     'Tiada stesen paras air dalam lingkungan ini.'));
   g.appendChild(senarai('Hujan',hD.slice(0,5),o=>{const f=document.createDocumentFragment();f.appendChild(el('strong',null,o.n));
-    f.appendChild(el('span','kecil',' '+mm(o.h)+' sejam lalu'+(hujanKat(o.h)?' ('+hujanKat(o.h).toLowerCase()+')':'')+', '+mm(o.i)+' hari ini · '+km(o.d)));return f},
-    'Tiada hujan direkodkan oleh stesen berhampiran hari ini.'));
+    f.appendChild(el('span','kecil',' '+mm(o.h)+' sejam lalu'+(hujanKat(o.h)?' ('+hujanKat(o.h).toLowerCase()+')':'')+', '+mm(o.i)+' hari ini · '+km(o.d)+(o.t?' · pukul '+jam(o.t):'')));return f},
+    hujanKosong(hSemua)));
   if(D.siren.length)g.appendChild(senarai('Siren',dlm(SR).slice(0,3),o=>{const f=document.createDocumentFragment();f.appendChild(el('strong',null,o.n));
     f.appendChild(el('span','kecil',' '+(D.sirenLabel[String(o.s)]||'Status tidak diketahui')+' · '+km(o.d)));return f},'Tiada siren JPS dalam lingkungan ini.'));
   const PS=tambah((D.pasang||[]).filter(o=>pPuncak(o))).filter(o=>o.d<=25);
