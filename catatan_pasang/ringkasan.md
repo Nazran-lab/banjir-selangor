@@ -1,5 +1,5 @@
 # Beza waktu air pasang Klang dan puncak paras JPS Selangor
-Dijana 26/12 09:53. Data JPS Selangor dikemas kini 26/12 08:58.
+Dijana 26/12 13:38. Data JPS Selangor dikemas kini 26/12 13:12.
 Lewat = anggaran waktu puncak stesen tolak waktu air pasang (minit; negatif = lebih awal). Naik = beza paras dari surut sebelumnya (m).
 Bacaan JPS setiap 45-75 minit; waktu puncak dianggar dengan lengkung melalui 3 bacaan, jadi masih boleh tersasar sekitar 15-30 minit.
 
@@ -144,57 +144,39 @@ Bacaan JPS setiap 45-75 minit; waktu puncak dianggar dengan lengkung melalui 3 b
 - Bandar Klang (Klang): puncak 2.51 m sekitar 20:09 (bacaan 20:30), lewat +57 min, naik 3.04 m
 - Bandar Klang (Klang): masih naik, 2.725 m pada 20:30 (belum lengkap)
 - Bukit Rimau (Klang): puncak 1.31 m sekitar 19:07 (bacaan 19:15), lewat -6 min, naik 0.4 m
-- Kampung Johan Setia (Klang): masih naik, 3.43 m pada 20:45 (belum lengkap)
 - Kampung Rantau Panjang (Klang): puncak 2.47 m sekitar 19:48 (bacaan 19:45), lewat +36 min, naik 3.69 m
-- Kunci Air Jalan Papan (Klang): masih naik, 1.26 m pada 20:45 (belum lengkap)
 - P/A Landasan Bukit Kuda (Klang): masih naik, 2.707 m pada 20:30 (belum lengkap)
 - P/A Pandamaran (Klang): puncak 0.94 m sekitar 20:42 (bacaan 20:45), lewat +90 min, naik 0.87 m
 - Pandamar (Klang): puncak 2.457 m sekitar 20:10 (bacaan 20:30), lewat +57 min, naik 1.152 m
-- Pekan Meru (Klang): puncak 3.54 m sekitar 17:52 (bacaan 17:30), lewat -80 min, naik 0.33 m
 - Selat Muara (Klang): puncak 2.19 m sekitar 19:07 (bacaan 18:45), lewat -6 min, naik 4.23 m
 - Sungai Klang di Kampung Lombong (Klang): masih naik, 0.57 m pada 20:45 (belum lengkap)
 - Taman Desa Kemuning (Klang): masih naik, 2.63 m pada 20:45 (belum lengkap)
 - Taman Sri Muda (Klang): puncak 2.74 m sekitar 20:57 (bacaan 20:45), lewat +104 min, naik 1.67 m
 - Tugu Keris (Klang): puncak 2.969 m sekitar 20:44 (bacaan 20:30), lewat +92 min, naik 0.496 m
 - Tugu Keris, Klang (Klang): puncak 2.43 m sekitar 20:37 (bacaan 20:30), lewat +84 min, naik 0.53 m
-- Bukit Changgang (Kuala Langat): masih naik, 3.51 m pada 21:30 (belum lengkap)
 - Hilir Sungai Sepang Kecil (Kuala Langat): puncak 1.751 m sekitar 19:58 (bacaan 19:45), lewat +46 min, naik 1.859 m
 - JPS Kuala Langat Sungai Manggis (Kuala Langat): masih naik, 1.885 m pada 20:30 (belum lengkap)
 - Kampung Kundang (Kuala Langat): puncak 1.805 m sekitar 20:04 (bacaan 19:45), lewat +51 min, naik 0.326 m
 - Kampung Kundang (Kuala Langat): puncak 1.97 m sekitar 19:56 (bacaan 19:45), lewat +43 min, naik 0.36 m
-- Kampung Sungai Manggis (J.P.S) (Kuala Langat): masih naik, 2.09 m pada 20:45 (belum lengkap)
-- P/A Kampung Teluk Pulai (Kuala Langat): masih naik, 0.59 m pada 21:30 (belum lengkap)
-- RS Batu 8 (Kuala Langat): masih naik, 2.4 m pada 20:45 (belum lengkap)
 - Kampung Asahan (Kuala Selangor): masih naik, 2.395 m pada 20:30 (belum lengkap)
 - Kampung Asahan (Kuala Selangor): puncak 2.3 m sekitar 21:02 (bacaan 20:45), lewat +110 min, naik 0.96 m
 - Kampung Bukit Kerayong (Kuala Selangor): masih naik, 2.27 m pada 20:45 (belum lengkap)
-- Kampung Lubuk Jaya (Kuala Selangor): masih naik, 1.78 m pada 20:45 (belum lengkap)
 - P/A Pekan Sungai Buloh Sasaran (Kuala Selangor): puncak 2.807 m sekitar 18:46 (bacaan 19:00), lewat -27 min, naik 2.994 m
 - P/A Pekan Tg. Karang (Kuala Selangor): puncak 2.07 m sekitar 18:37 (bacaan 18:45), lewat -35 min, naik 3.11 m
-- P/A Sungai Yu 1 (Kuala Selangor): masih naik, 0.1 m pada 21:30 (belum lengkap)
 - Parit Mahang (Kuala Selangor): masih naik, 3.126 m pada 20:40 (belum lengkap)
 - Parit Mahang (Kuala Selangor): masih naik, 2.97 m pada 20:45 (belum lengkap)
 - Pintu Air Tanjong Karang (Kuala Selangor): puncak 2.695 m sekitar 18:55 (bacaan 19:00), lewat -18 min, naik 3.169 m
-- Rantau Panjang (Kuala Selangor): masih naik, 4.63 m pada 20:30 (belum lengkap)
-- Sungai Buloh di Jambatan Persiaran Daunan Worlwide (Kuala Selangor): masih naik, 5.37 m pada 20:45 (belum lengkap)
 - Teluk Penyamun (Jeti) (Kuala Selangor): puncak 3.05 m sekitar 18:34 (bacaan 18:45), lewat -39 min, naik 3.47 m
 - Pintu Air Parit 16 Jalan Sungai Panjang (Sabak Bernam): puncak 1.671 m sekitar 20:36 (bacaan 20:30), lewat +83 min, naik 2.931 m
 - Rimba KDR (Sabak Bernam): masih naik, 2.29 m pada 20:45 (belum lengkap)
-- Dengkil (Sepang): masih naik, 5.37 m pada 21:30 (belum lengkap)
-- Jenderam Hilir (Sepang): masih naik, 9.45 m pada 21:30 (belum lengkap)
-- Jenderam Hulu (Sepang): masih naik, 10.77 m pada 20:30 (belum lengkap)
-- Kampung Baru Sepang Jaya (Sepang): masih naik, 0.9 m pada 20:50 (belum lengkap)
-- Kampung Labu Lanjut K.L.I.A (Sepang): masih naik, 5.5 m pada 20:30 (belum lengkap)
-- Kampung Salak Tinggi (Sepang): masih naik, 9.6 m pada 21:30 (belum lengkap)
 - Pulau Meranti (Sepang): puncak 11.71 m sekitar 20:39 (bacaan 20:30), lewat +87 min, naik 0.49 m
-- Taman Desa Merpati (Sepang): masih naik, 11.21 m pada 21:30 (belum lengkap)
 - Ulu Chucoh (Sepang): masih naik, 3.536 m pada 20:30 (belum lengkap)
 
 ### 26/12 07:23 (grafik 5.0 m; tidesatlas 07:20, 4.99 m)
-- Pandamar (Klang): masih naik, 2.61 m pada 08:45 (belum lengkap)
-- Tugu Keris (Klang): masih naik, 2.84 m pada 08:45 (belum lengkap)
-- Pintu Air Parit 16 Jalan Sungai Panjang (Sabak Bernam): masih naik, 1.74 m pada 08:45 (belum lengkap)
-- Kunci Air Murni (Sepang): masih naik, 0.86 m pada 08:45 (belum lengkap)
+- Pandamar (Klang): puncak 2.61 m sekitar 08:20 (bacaan 08:45), lewat +58 min, naik 1.28 m
+- Tugu Keris (Klang): puncak 2.84 m sekitar 08:47 (bacaan 08:45), lewat +85 min, naik 0.31 m
+- Pintu Air Parit 16 Jalan Sungai Panjang (Sabak Bernam): puncak 1.74 m sekitar 08:16 (bacaan 08:45), lewat +53 min, naik 2.81 m
+- Kunci Air Murni (Sepang): puncak 0.94 m sekitar 10:34 (bacaan 10:30), lewat +192 min, naik 0.93 m
 
 ## Ringkasan setiap stesen (air pasang lengkap sahaja)
 - Teluk Penyamun (Jeti) (Kuala Selangor): lewat biasa -42 min (awal 30-90 min), naik biasa 3.11 m, 5 air pasang
@@ -202,22 +184,21 @@ Bacaan JPS setiap 45-75 minit; waktu puncak dianggar dengan lengkung melalui 3 b
 - P/A Pekan Sungai Buloh Sasaran (Kuala Selangor): lewat biasa -30 min (ikut rapat), naik biasa 2.99 m, 5 air pasang
 - Pintu Air Tanjong Karang (Kuala Selangor): lewat biasa -24 min (ikut rapat), naik biasa 2.75 m, 5 air pasang
 - Selat Muara (Klang): lewat biasa -16 min (ikut rapat), naik biasa 3.42 m, 5 air pasang
-- Pekan Meru (Klang): lewat biasa +12 min (ikut rapat), naik biasa 0.34 m, 2 air pasang
 - Kampung Rantau Panjang (Klang): lewat biasa +29 min (ikut rapat), naik biasa 3.42 m, 5 air pasang
 - Kampung Kundang (Kuala Langat): lewat biasa +36 min (lewat 30-90 min), naik biasa 0.31 m, 3 air pasang
 - Bukit Rimau (Klang): lewat biasa +43 min (lewat 30-90 min), naik biasa 0.42 m, 2 air pasang
 - Hilir Sungai Sepang Kecil (Kuala Langat): lewat biasa +46 min (lewat 30-90 min), naik biasa 1.86 m, 5 air pasang
 - Kampung Kundang (Kuala Langat): lewat biasa +46 min (lewat 30-90 min), naik biasa 0.30 m, 3 air pasang
 - Bandar Klang (Klang): lewat biasa +46 min (lewat 30-90 min), naik biasa 2.72 m, 4 air pasang
-- Pandamar (Klang): lewat biasa +47 min (lewat 30-90 min), naik biasa 1.15 m, 5 air pasang
 - Bandar Klang (Klang): lewat biasa +52 min (lewat 30-90 min), naik biasa 3.04 m, 5 air pasang
+- Pandamar (Klang): lewat biasa +52 min (lewat 30-90 min), naik biasa 1.20 m, 6 air pasang
 - RS Batu 8 (Kuala Langat): lewat biasa +56 min (lewat 30-90 min), naik biasa 2.78 m, 4 air pasang
 - Pulau Meranti (Sepang): lewat biasa +58 min (lewat 30-90 min), naik biasa 2.75 m, 2 air pasang
 - P/A Landasan Bukit Kuda (Klang): lewat biasa +60 min (lewat 30-90 min), naik biasa 2.40 m, 4 air pasang
-- Pintu Air Parit 16 Jalan Sungai Panjang (Sabak Bernam): lewat biasa +72 min (lewat 30-90 min), naik biasa 2.87 m, 5 air pasang
+- Pintu Air Parit 16 Jalan Sungai Panjang (Sabak Bernam): lewat biasa +62 min (lewat 30-90 min), naik biasa 2.84 m, 6 air pasang
 - Jalan Meranti KDR (Sepang): lewat biasa +72 min (lewat 30-90 min), naik biasa 2.96 m, 1 air pasang
 - Tugu Keris, Klang (Klang): lewat biasa +74 min (lewat 30-90 min), naik biasa 0.53 m, 3 air pasang
-- Tugu Keris (Klang): lewat biasa +78 min (lewat 30-90 min), naik biasa 0.50 m, 3 air pasang
+- Tugu Keris (Klang): lewat biasa +82 min (lewat 30-90 min), naik biasa 0.44 m, 4 air pasang
 - Sungai Kapar Besar di Pekan Kapar (Klang): lewat biasa +85 min (lewat 30-90 min), naik biasa 0.65 m, 3 air pasang
 - Taman Sri Muda (Klang): lewat biasa +92 min (lewat 1.5 jam atau lebih), naik biasa 1.30 m, 5 air pasang
 - Taman Desa Kemuning (Klang): lewat biasa +92 min (lewat 1.5 jam atau lebih), naik biasa 0.55 m, 3 air pasang
@@ -225,6 +206,7 @@ Bacaan JPS setiap 45-75 minit; waktu puncak dianggar dengan lengkung melalui 3 b
 - Kunci Air Jalan Papan (Klang): lewat biasa +100 min (lewat 1.5 jam atau lebih), naik biasa 1.30 m, 4 air pasang
 - Sungai Kajang, Tg. Karang (Kuala Selangor): lewat biasa +100 min (lewat 1.5 jam atau lebih), naik biasa 0.38 m, 1 air pasang
 - Kampung Lubuk Jaya (Kuala Selangor): lewat biasa +101 min (lewat 1.5 jam atau lebih), naik biasa 2.18 m, 3 air pasang
+- Pekan Meru (Klang): lewat biasa +104 min (lewat 1.5 jam atau lebih), naik biasa 0.34 m, 1 air pasang
 - P/A Pandamaran (Klang): lewat biasa +106 min (lewat 1.5 jam atau lebih), naik biasa 0.54 m, 5 air pasang
 - Kampung Asahan (Kuala Selangor): lewat biasa +106 min (lewat 1.5 jam atau lebih), naik biasa 0.82 m, 4 air pasang
 - Kampung Asahan (Kuala Selangor): lewat biasa +111 min (lewat 1.5 jam atau lebih), naik biasa 0.92 m, 3 air pasang
@@ -240,7 +222,7 @@ Bacaan JPS setiap 45-75 minit; waktu puncak dianggar dengan lengkung melalui 3 b
 - P/A Kampung Teluk Pulai (Kuala Langat): lewat biasa +150 min (lewat 1.5 jam atau lebih), naik biasa 1.03 m, 3 air pasang
 - Taman Desa Merpati (Sepang): lewat biasa +153 min (lewat 1.5 jam atau lebih), naik biasa 0.41 m, 1 air pasang
 - Kampung Perepat, Kapar (Klang): lewat biasa +160 min (lewat 1.5 jam atau lebih), naik biasa 0.60 m, 1 air pasang
-- Kunci Air Murni (Sepang): lewat biasa +183 min (lewat 1.5 jam atau lebih), naik biasa 0.57 m, 1 air pasang
+- Kunci Air Murni (Sepang): lewat biasa +188 min (lewat 1.5 jam atau lebih), naik biasa 0.75 m, 2 air pasang
 - Jenderam Hilir (Sepang): lewat biasa +189 min (lewat 1.5 jam atau lebih), naik biasa 1.29 m, 1 air pasang
 - Desa Pinggiran Putra (Sepang): lewat biasa +191 min (lewat 1.5 jam atau lebih), naik biasa 1.19 m, 1 air pasang
 - Sungai Buloh di Jambatan Persiaran Daunan Worlwide (Kuala Selangor): lewat biasa +197 min (lewat 1.5 jam atau lebih), naik biasa 0.53 m, 1 air pasang

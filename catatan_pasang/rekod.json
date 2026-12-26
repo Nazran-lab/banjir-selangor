@@ -1,6 +1,6 @@
 {
- "data_jps_dikemas_kini": "2026-12-26T08:58+08:00",
- "dijana": "2026-12-26T09:53+08:00",
+ "data_jps_dikemas_kini": "2026-12-26T13:12+08:00",
+ "dijana": "2026-12-26T13:38+08:00",
  "nota": "Rakaman sahaja. Sumber paras: JPS Selangor melalui data.json Pantau Banjir. Waktu Malaysia.",
  "pasang": {
   "2026-12-23T17:33": {
@@ -2612,7 +2612,7 @@
      "daerah": "Klang",
      "lewat_atlas_min": -78,
      "lewat_phn_min": -80,
-     "naik": 0.33,
+     "naik": 0.14,
      "nama": "Pekan Meru",
      "paras_puncak": 3.54,
      "status": "ok",
@@ -2759,19 +2759,15 @@
      "sungai": ""
     },
     "BKLG0053L": {
-     "bacaan_terakhir": "2026-12-25T20:45+08:00",
      "daerah": "Klang",
      "nama": "Kampung Johan Setia",
-     "paras_terakhir": 3.43,
-     "status": "belum lengkap",
+     "status": "tiada puncak jelas",
      "sungai": ""
     },
     "BKLG0055L": {
-     "bacaan_terakhir": "2026-12-25T20:45+08:00",
      "daerah": "Klang",
      "nama": "Kunci Air Jalan Papan",
-     "paras_terakhir": 1.26,
-     "status": "belum lengkap",
+     "status": "tiada puncak jelas",
      "sungai": ""
     },
     "BKLG0056L": {
@@ -2793,11 +2789,9 @@
      "sungai": ""
     },
     "BKLT0001L": {
-     "bacaan_terakhir": "2026-12-25T21:30+08:00",
      "daerah": "Kuala Langat",
      "nama": "Bukit Changgang",
-     "paras_terakhir": 3.51,
-     "status": "belum lengkap",
+     "status": "tiada puncak jelas",
      "sungai": ""
     },
     "BKLT0012": {
@@ -2809,11 +2803,9 @@
      "sungai": ""
     },
     "BKLT0012L": {
-     "bacaan_terakhir": "2026-12-25T20:45+08:00",
      "daerah": "Kuala Langat",
      "nama": "Kampung Sungai Manggis (J.P.S)",
-     "paras_terakhir": 2.09,
-     "status": "belum lengkap",
+     "status": "tiada puncak jelas",
      "sungai": ""
     },
     "BKLT0015": {
@@ -2841,27 +2833,21 @@
      "sungai": ""
     },
     "BKLT0018L": {
-     "bacaan_terakhir": "2026-12-25T21:30+08:00",
      "daerah": "Kuala Langat",
      "nama": "P/A Kampung Teluk Pulai",
-     "paras_terakhir": 0.59,
-     "status": "belum lengkap",
+     "status": "tiada puncak jelas",
      "sungai": ""
     },
     "BKLT0022L": {
-     "bacaan_terakhir": "2026-12-25T20:45+08:00",
      "daerah": "Kuala Langat",
      "nama": "RS Batu 8",
-     "paras_terakhir": 2.4,
-     "status": "belum lengkap",
+     "status": "tiada puncak jelas",
      "sungai": ""
     },
     "BKSL0001L": {
-     "bacaan_terakhir": "2026-12-25T20:30+08:00",
      "daerah": "Kuala Selangor",
      "nama": "Rantau Panjang",
-     "paras_terakhir": 4.63,
-     "status": "belum lengkap",
+     "status": "tiada puncak jelas",
      "sungai": ""
     },
     "BKSL0002": {
@@ -2949,11 +2935,9 @@
      "sungai": ""
     },
     "BKSL0010L": {
-     "bacaan_terakhir": "2026-12-25T21:30+08:00",
      "daerah": "Kuala Selangor",
      "nama": "P/A Sungai Yu 1",
-     "paras_terakhir": 0.1,
-     "status": "belum lengkap",
+     "status": "tiada puncak jelas",
      "sungai": ""
     },
     "BKSL0012": {
@@ -2983,11 +2967,9 @@
      "sungai": ""
     },
     "BKSL0023L": {
-     "bacaan_terakhir": "2026-12-25T20:45+08:00",
      "daerah": "Kuala Selangor",
      "nama": "Kampung Lubuk Jaya",
-     "paras_terakhir": 1.78,
-     "status": "belum lengkap",
+     "status": "tiada puncak jelas",
      "sungai": ""
     },
     "BKSL0024L": {
@@ -3003,19 +2985,15 @@
      "sungai": ""
     },
     "BKSL0025L": {
-     "bacaan_terakhir": "2026-12-25T20:45+08:00",
      "daerah": "Kuala Selangor",
      "nama": "Sungai Buloh di Jambatan Persiaran Daunan Worlwide",
-     "paras_terakhir": 5.37,
-     "status": "belum lengkap",
+     "status": "tiada puncak jelas",
      "sungai": ""
     },
     "BPSG0063L": {
-     "bacaan_terakhir": "2026-12-25T20:50+08:00",
      "daerah": "Sepang",
      "nama": "Kampung Baru Sepang Jaya",
-     "paras_terakhir": 0.9,
-     "status": "belum lengkap",
+     "status": "tiada puncak jelas",
      "sungai": ""
     },
     "BSBM0003": {
@@ -3081,11 +3059,9 @@
      "sungai": ""
     },
     "BSPG0001L": {
-     "bacaan_terakhir": "2026-12-25T21:30+08:00",
      "daerah": "Sepang",
      "nama": "Dengkil",
-     "paras_terakhir": 5.37,
-     "status": "belum lengkap",
+     "status": "tiada puncak jelas",
      "sungai": ""
     },
     "BSPG0002": {
@@ -3095,11 +3071,9 @@
      "sungai": ""
     },
     "BSPG0002L": {
-     "bacaan_terakhir": "2026-12-25T20:30+08:00",
      "daerah": "Sepang",
      "nama": "Kampung Labu Lanjut K.L.I.A",
-     "paras_terakhir": 5.5,
-     "status": "belum lengkap",
+     "status": "tiada puncak jelas",
      "sungai": ""
     },
     "BSPG0003": {
@@ -3109,11 +3083,9 @@
      "sungai": ""
     },
     "BSPG0003L": {
-     "bacaan_terakhir": "2026-12-25T21:30+08:00",
      "daerah": "Sepang",
      "nama": "Jenderam Hilir",
-     "paras_terakhir": 9.45,
-     "status": "belum lengkap",
+     "status": "tiada puncak jelas",
      "sungai": ""
     },
     "BSPG0005": {
@@ -3123,11 +3095,9 @@
      "sungai": ""
     },
     "BSPG0005L": {
-     "bacaan_terakhir": "2026-12-25T21:30+08:00",
      "daerah": "Sepang",
      "nama": "Kampung Salak Tinggi",
-     "paras_terakhir": 9.6,
-     "status": "belum lengkap",
+     "status": "tiada puncak jelas",
      "sungai": ""
     },
     "BSPG0022": {
@@ -3181,19 +3151,15 @@
      "sungai": ""
     },
     "BSPG0027L": {
-     "bacaan_terakhir": "2026-12-25T20:30+08:00",
      "daerah": "Sepang",
      "nama": "Jenderam Hulu",
-     "paras_terakhir": 10.77,
-     "status": "belum lengkap",
+     "status": "tiada puncak jelas",
      "sungai": ""
     },
     "BSPG0062L": {
-     "bacaan_terakhir": "2026-12-25T21:30+08:00",
      "daerah": "Sepang",
      "nama": "Taman Desa Merpati",
-     "paras_terakhir": 11.21,
-     "status": "belum lengkap",
+     "status": "tiada puncak jelas",
      "sungai": ""
     }
    },
@@ -3248,11 +3214,15 @@
      "sungai": ""
     },
     "BKLG0007": {
-     "bacaan_terakhir": "2026-12-26T08:45+08:00",
+     "anggar_puncak": "2026-12-26T08:47+08:00",
+     "bacaan_puncak": "2026-12-26T08:45+08:00",
      "daerah": "Klang",
+     "lewat_atlas_min": 88,
+     "lewat_phn_min": 85,
+     "naik": 0.31,
      "nama": "Tugu Keris",
-     "paras_terakhir": 2.84,
-     "status": "belum lengkap",
+     "paras_puncak": 2.84,
+     "status": "ok",
      "sungai": ""
     },
     "BKLG0030L": {
@@ -3280,11 +3250,15 @@
      "sungai": ""
     },
     "BKLG0043": {
-     "bacaan_terakhir": "2026-12-26T08:45+08:00",
+     "anggar_puncak": "2026-12-26T08:20+08:00",
+     "bacaan_puncak": "2026-12-26T08:45+08:00",
      "daerah": "Klang",
+     "lewat_atlas_min": 61,
+     "lewat_phn_min": 58,
+     "naik": 1.28,
      "nama": "Pandamar",
-     "paras_terakhir": 2.61,
-     "status": "belum lengkap",
+     "paras_puncak": 2.61,
+     "status": "ok",
      "sungai": ""
     },
     "BKLG0050L": {
@@ -3504,11 +3478,15 @@
      "sungai": ""
     },
     "BSBM0026": {
-     "bacaan_terakhir": "2026-12-26T08:45+08:00",
+     "anggar_puncak": "2026-12-26T08:16+08:00",
+     "bacaan_puncak": "2026-12-26T08:45+08:00",
      "daerah": "Sabak Bernam",
+     "lewat_atlas_min": 56,
+     "lewat_phn_min": 53,
+     "naik": 2.81,
      "nama": "Pintu Air Parit 16 Jalan Sungai Panjang",
-     "paras_terakhir": 1.74,
-     "status": "belum lengkap",
+     "paras_puncak": 1.74,
+     "status": "ok",
      "sungai": ""
     },
     "BSBM0028L": {
@@ -3572,11 +3550,15 @@
      "sungai": ""
     },
     "BSPG0024": {
-     "bacaan_terakhir": "2026-12-26T08:45+08:00",
+     "anggar_puncak": "2026-12-26T10:34+08:00",
+     "bacaan_puncak": "2026-12-26T10:30+08:00",
      "daerah": "Sepang",
+     "lewat_atlas_min": 194,
+     "lewat_phn_min": 192,
+     "naik": 0.93,
      "nama": "Kunci Air Murni",
-     "paras_terakhir": 0.86,
-     "status": "belum lengkap",
+     "paras_puncak": 0.94,
+     "status": "ok",
      "sungai": ""
     },
     "BSPG0025": {
