@@ -1326,6 +1326,30 @@ def _jarak_km(a, b):
     return 12742 * math.asin(math.sqrt(h))
 
 
+# Daftar pengecualian yang telah disahkan; diterbitkan dalam data.json sedia ada
+# supaya pengguna hiliran (autosiar) menggunakan rujukan yang sama.
+LOKASI_BERASINGAN = [
+    {"stesen": [
+        {"kod": "BSPG0003L", "nama": "JENDERAM HILIR", "daerah": "Sepang"},
+        {"kod": "BSPG0027L", "nama": "JENDERAM HULU", "daerah": "Sepang"},
+     ], "sumber": "https://publicinfobanjir.water.gov.my/aras-air/data-paras-air/?state=SEL"},
+    {"stesen": [
+        {"kod": "BHLT0014", "nama": "EMPANGAN SEMENYIH D/S (F2)", "daerah": "Hulu Langat"},
+        {"kod": "BHLT0061", "nama": "EMPANGAN LANGAT D/S (F2)", "daerah": "Hulu Langat"},
+     ], "sumber": "https://www.luas.gov.my/ms/maklumat-sumber-air/profil-empangan"},
+]
+
+
+def _lokasi_dilarang(sungai):
+    """Pasangan indeks yang tidak boleh mempunyai wakil lokasi sama, termasuk melalui perantara."""
+    def padan(x, r):
+        return (x.get("daerah") or "").casefold() == r["daerah"].casefold() and (
+            (x.get("kod") or "").upper() == r["kod"] or
+            _token_nama(x.get("nama_asal") or x.get("nama")) == _token_nama(r["nama"]))
+    return [(i,j) for b in LOKASI_BERASINGAN for i,x in enumerate(sungai)
+            for j,y in enumerate(sungai) if i != j and padan(x,b["stesen"][0]) and padan(y,b["stesen"][1])]
+
+
 def kumpulan_kembar(sungai):
     """Senarai indeks stesen bagi setiap lokasi. Sensor sama lokasi jika dalam daerah yang sama, nombor dalam nama sama, dan
     (a) dalam 30 m, atau (b) dalam 300 m dan berkongsi nama teras, atau (c) nama teras sama dalam 20 km dan tiada
@@ -1338,8 +1362,12 @@ def kumpulan_kembar(sungai):
             induk[i] = induk[induk[i]]
             i = induk[i]
         return i
+    dilarang = _lokasi_dilarang(sungai)
     def satu(i, j):
-        induk[akar(i)] = akar(j)
+        ai, aj = akar(i), akar(j)
+        if ai == aj or any({akar(x), akar(y)} == {ai, aj} for x, y in dilarang):
+            return
+        induk[ai] = aj
     tok = [_tok_lok(s) for s in sungai]
     nom = [frozenset(x for x in t if any(c.isdigit() for c in x)) for t in tok]
     ter = [t - _UMUM_LOK for t in tok]
@@ -2427,6 +2455,24 @@ def jana_html(data, contoh=None):
     kad = "".join(_kad_stesen(s, kini, sej) for s in naik) or (
         "<p class='tenang'>Tiada bacaan semasa yang sah untuk menilai paras sungai.</p>" if not semasa_sungai else
         "<p class='tenang'>Tiada bacaan melebihi paras normal dalam kalangan lokasi dengan data semasa.</p>")
+    pengesahan = []
+    for s in data.get("sungai") or []:
+        k = _kunci(s)
+        if bacaan_semasa(s, kini):
+            continue
+        beku = (data.get("beku") or {}).get(k) or {}
+        tahan = (data.get("tahan") or {}).get(k) or {}
+        p = tahan.get("p") if tahan else beku.get("p") if beku.get("t") else None
+        if p is not None and s.get("amaran") is not None and p >= s["amaran"]:
+            masa = tahan.get("m") or s.get("masa")
+            pengesahan.append(f"<li><strong>{e(s['nama'])}</strong> ({e(s.get('daerah') or '')}): "
+                               f"rekod terdahulu {_m(p)} pada {e(_masa_penuh(masa, kini))}; "
+                               f"{'lonjakan meragukan' if tahan else 'bacaan tidak berubah'}. "
+                               "Bukan bacaan semasa atau amaran aktif.</li>")
+    nota_pengesahan = ("<aside class='nota-sumber'><h3>Data dalam pengesahan</h3>"
+                       "<p>Rekod ini melepasi ambang Amaran tetapi belum boleh digunakan sebagai cerapan semasa. "
+                       "Rujuk JPS untuk pengesahan.</p><ul>" + "".join(pengesahan) + "</ul></aside>"
+                       if pengesahan else "")
     panduan = "".join(
         f"<article class='panduan {k}{' kini' if k == tahap else ''}'><h3><span class='titik {k}'></span>{t}</h3><p>{e(m)}</p>"
         f"<ul>{''.join('<li>' + e(x) + '</li>' for x in senarai)}</ul></article>" for k, t, m, senarai in PANDUAN)
@@ -2643,6 +2689,7 @@ table.semua{{min-width:0;table-layout:auto}}.semua colgroup{{display:none}}.semu
     <h2 class="bahagian">Stesen yang melebihi paras normal</h2>
     <p class="intro">Penanda segi tiga pada jalur warna menunjukkan paras air semasa berbanding dengan paras waspada, amaran dan bahaya rasmi JPS Selangor. Masa bacaan dinyatakan bagi setiap stesen.</p>
     <div class="grid">{kad}</div>
+    {nota_pengesahan}
   </div>
 </section>
 
@@ -2952,6 +2999,7 @@ def main():
         log(f"Semakan data: ralat ({type(e).__name__}: {e})")
         data["semakan"] = []
     data["kembar"] = [[_kunci(data["sungai"][i]) for i in g] for g in kumpulan_kembar(data["sungai"]) if len(g) > 1]
+    data["lokasi_berasingan"] = LOKASI_BERASINGAN
     os.makedirs(a.keluar, exist_ok=True)
     if data.get("met"):
         data["met"]["peta"] = jana_peta_met(data["met"], a.keluar)
