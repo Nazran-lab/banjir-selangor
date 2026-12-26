@@ -1,5 +1,5 @@
 # Beza waktu air pasang Klang dan puncak paras JPS Selangor
-Dijana 26/12 00:03. Data JPS Selangor dikemas kini 25/12 22:32.
+Dijana 26/12 09:53. Data JPS Selangor dikemas kini 26/12 08:58.
 Lewat = anggaran waktu puncak stesen tolak waktu air pasang (minit; negatif = lebih awal). Naik = beza paras dari surut sebelumnya (m).
 Bacaan JPS setiap 45-75 minit; waktu puncak dianggar dengan lengkung melalui 3 bacaan, jadi masih boleh tersasar sekitar 15-30 minit.
 
@@ -158,43 +158,43 @@ Bacaan JPS setiap 45-75 minit; waktu puncak dianggar dengan lengkung melalui 3 b
 - Tugu Keris (Klang): puncak 2.969 m sekitar 20:44 (bacaan 20:30), lewat +92 min, naik 0.496 m
 - Tugu Keris, Klang (Klang): puncak 2.43 m sekitar 20:37 (bacaan 20:30), lewat +84 min, naik 0.53 m
 - Bukit Changgang (Kuala Langat): masih naik, 3.51 m pada 21:30 (belum lengkap)
-- Bukit Changgang (Kuala Langat): masih naik, 3.63 m pada 22:15 (belum lengkap)
 - Hilir Sungai Sepang Kecil (Kuala Langat): puncak 1.751 m sekitar 19:58 (bacaan 19:45), lewat +46 min, naik 1.859 m
 - JPS Kuala Langat Sungai Manggis (Kuala Langat): masih naik, 1.885 m pada 20:30 (belum lengkap)
-- Kampung Kundang (Kuala Langat): puncak 1.97 m sekitar 19:56 (bacaan 19:45), lewat +43 min, naik 0.36 m
 - Kampung Kundang (Kuala Langat): puncak 1.805 m sekitar 20:04 (bacaan 19:45), lewat +51 min, naik 0.326 m
+- Kampung Kundang (Kuala Langat): puncak 1.97 m sekitar 19:56 (bacaan 19:45), lewat +43 min, naik 0.36 m
 - Kampung Sungai Manggis (J.P.S) (Kuala Langat): masih naik, 2.09 m pada 20:45 (belum lengkap)
 - P/A Kampung Teluk Pulai (Kuala Langat): masih naik, 0.59 m pada 21:30 (belum lengkap)
 - RS Batu 8 (Kuala Langat): masih naik, 2.4 m pada 20:45 (belum lengkap)
-- Kampung Asahan (Kuala Selangor): puncak 2.3 m sekitar 21:02 (bacaan 20:45), lewat +110 min, naik 0.96 m
 - Kampung Asahan (Kuala Selangor): masih naik, 2.395 m pada 20:30 (belum lengkap)
+- Kampung Asahan (Kuala Selangor): puncak 2.3 m sekitar 21:02 (bacaan 20:45), lewat +110 min, naik 0.96 m
 - Kampung Bukit Kerayong (Kuala Selangor): masih naik, 2.27 m pada 20:45 (belum lengkap)
 - Kampung Lubuk Jaya (Kuala Selangor): masih naik, 1.78 m pada 20:45 (belum lengkap)
 - P/A Pekan Sungai Buloh Sasaran (Kuala Selangor): puncak 2.807 m sekitar 18:46 (bacaan 19:00), lewat -27 min, naik 2.994 m
 - P/A Pekan Tg. Karang (Kuala Selangor): puncak 2.07 m sekitar 18:37 (bacaan 18:45), lewat -35 min, naik 3.11 m
 - P/A Sungai Yu 1 (Kuala Selangor): masih naik, 0.1 m pada 21:30 (belum lengkap)
-- Parit Mahang (Kuala Selangor): masih naik, 2.97 m pada 20:45 (belum lengkap)
 - Parit Mahang (Kuala Selangor): masih naik, 3.126 m pada 20:40 (belum lengkap)
+- Parit Mahang (Kuala Selangor): masih naik, 2.97 m pada 20:45 (belum lengkap)
 - Pintu Air Tanjong Karang (Kuala Selangor): puncak 2.695 m sekitar 18:55 (bacaan 19:00), lewat -18 min, naik 3.169 m
 - Rantau Panjang (Kuala Selangor): masih naik, 4.63 m pada 20:30 (belum lengkap)
-- Sempadan Puncak Alam Bukit Hijau (Kuala Selangor): masih naik, 3.87 m pada 22:30 (belum lengkap)
 - Sungai Buloh di Jambatan Persiaran Daunan Worlwide (Kuala Selangor): masih naik, 5.37 m pada 20:45 (belum lengkap)
 - Teluk Penyamun (Jeti) (Kuala Selangor): puncak 3.05 m sekitar 18:34 (bacaan 18:45), lewat -39 min, naik 3.47 m
 - Pintu Air Parit 16 Jalan Sungai Panjang (Sabak Bernam): puncak 1.671 m sekitar 20:36 (bacaan 20:30), lewat +83 min, naik 2.931 m
 - Rimba KDR (Sabak Bernam): masih naik, 2.29 m pada 20:45 (belum lengkap)
 - Dengkil (Sepang): masih naik, 5.37 m pada 21:30 (belum lengkap)
-- Dengkil (Sungai Langat Dengkil) (Sepang): masih naik, 5.76 m pada 22:30 (belum lengkap)
-- Desa Pinggiran Putra (Sepang): masih naik, 10.14 m pada 22:15 (belum lengkap)
 - Jenderam Hilir (Sepang): masih naik, 9.45 m pada 21:30 (belum lengkap)
 - Jenderam Hulu (Sepang): masih naik, 10.77 m pada 20:30 (belum lengkap)
 - Kampung Baru Sepang Jaya (Sepang): masih naik, 0.9 m pada 20:50 (belum lengkap)
-- Kampung Labu Lanjut (Sepang): masih naik, 5.0 m pada 22:15 (belum lengkap)
 - Kampung Labu Lanjut K.L.I.A (Sepang): masih naik, 5.5 m pada 20:30 (belum lengkap)
 - Kampung Salak Tinggi (Sepang): masih naik, 9.6 m pada 21:30 (belum lengkap)
-- Kunci Air Murni (Sepang): masih naik, 1.19 m pada 22:15 (belum lengkap)
 - Pulau Meranti (Sepang): puncak 11.71 m sekitar 20:39 (bacaan 20:30), lewat +87 min, naik 0.49 m
 - Taman Desa Merpati (Sepang): masih naik, 11.21 m pada 21:30 (belum lengkap)
 - Ulu Chucoh (Sepang): masih naik, 3.536 m pada 20:30 (belum lengkap)
+
+### 26/12 07:23 (grafik 5.0 m; tidesatlas 07:20, 4.99 m)
+- Pandamar (Klang): masih naik, 2.61 m pada 08:45 (belum lengkap)
+- Tugu Keris (Klang): masih naik, 2.84 m pada 08:45 (belum lengkap)
+- Pintu Air Parit 16 Jalan Sungai Panjang (Sabak Bernam): masih naik, 1.74 m pada 08:45 (belum lengkap)
+- Kunci Air Murni (Sepang): masih naik, 0.86 m pada 08:45 (belum lengkap)
 
 ## Ringkasan setiap stesen (air pasang lengkap sahaja)
 - Teluk Penyamun (Jeti) (Kuala Selangor): lewat biasa -42 min (awal 30-90 min), naik biasa 3.11 m, 5 air pasang
@@ -244,7 +244,7 @@ Bacaan JPS setiap 45-75 minit; waktu puncak dianggar dengan lengkung melalui 3 b
 - Jenderam Hilir (Sepang): lewat biasa +189 min (lewat 1.5 jam atau lebih), naik biasa 1.29 m, 1 air pasang
 - Desa Pinggiran Putra (Sepang): lewat biasa +191 min (lewat 1.5 jam atau lebih), naik biasa 1.19 m, 1 air pasang
 - Sungai Buloh di Jambatan Persiaran Daunan Worlwide (Kuala Selangor): lewat biasa +197 min (lewat 1.5 jam atau lebih), naik biasa 0.53 m, 1 air pasang
-- Tiada puncak pasang jelas (naik kurang 0.3 m atau tiada puncak): Jambatan Muhibbah (Sabak Bernam), Jambatan Sempadan Sabak Bernam/Teluk Intan (Sabak Bernam), Jeti Parit Baru Baroh (Sabak Bernam), Pintu Air Ijok (Kuala Selangor), Sungai Air Tawar (Sabak Bernam), Sungai Aur di Taman Sentosa (Klang), Sungai Kembong di Pulau Indah (Klang)
+- Tiada puncak pasang jelas (naik kurang 0.3 m atau tiada puncak): Bukit Changgang (Kuala Langat), Dengkil (Sepang), Dengkil (Sungai Langat Dengkil) (Sepang), Jambatan Muhibbah (Sabak Bernam), Jambatan Sempadan Sabak Bernam/Teluk Intan (Sabak Bernam), Jeti Parit Baru Baroh (Sabak Bernam), Kampung Baru Sepang Jaya (Sepang), Kampung Bukit Kerayong (Kuala Selangor), Kampung Johan Setia (Klang), Kampung Labu Lanjut (Sepang), Kampung Labu Lanjut K.L.I.A (Sepang), Parit Mahang (Kuala Selangor), Pintu Air Ijok (Kuala Selangor), Rantau Panjang (Kuala Selangor), Sungai Air Tawar (Sabak Bernam), Sungai Aur di Taman Sentosa (Klang), Sungai Kembong di Pulau Indah (Klang)
 
 ## Sumber waktu mana lebih sepadan (stesen kuala Sungai Klang)
 - Grafik JPBD/PHN: purata lewat +7 min, sebaran 22 min (10 titik). Sebaran lebih kecil = waktu lebih konsisten.
