@@ -77,9 +77,10 @@ class Pantau(unittest.TestCase):
         p = pantau(snapshot(a,a))
         self.assertEqual(len(p["identiti_tidak_pasti"]),2)
         self.assertEqual(p["aktif"],[])
+        self.assertTrue(all(x["paras"] is None and x["aras"] is None for x in p["identiti_tidak_pasti"]))
 
     def test_stesen_tidak_ditemui(self):
-        lama = snapshot(stesen(),umur=1)
+        lama = snapshot(stesen(umur=2),umur=1)
         kini = snapshot(stesen("B","Beta"))
         p = pantau(kini,lama)
         self.assertEqual([x["kod"] for x in p["tidak_ditemui"]],["A"])
@@ -87,7 +88,15 @@ class Pantau(unittest.TestCase):
         self.assertEqual(p["pulih"],[])
         seterusnya = snapshot(stesen("B","Beta"))
         self.assertEqual([x["kod"] for x in pantau(seterusnya,kini)["tidak_ditemui"]],["A"])
-        self.assertEqual(pantau(snapshot(stesen(), stesen("B","Beta")),seterusnya)["tidak_ditemui"],[])
+        p = pantau(snapshot(stesen(), stesen("B","Beta")),seterusnya)
+        self.assertEqual(p["tidak_ditemui"],[])
+        self.assertEqual([x["kod"] for x in p["ditemui_semula"]], ["A"])
+        self.assertEqual(p["pulih"], [])
+        # Tidak anggap bacaan sama/lama atau tiada bacaan sebagai pemulihan.
+        p = pantau(snapshot(stesen(umur=2), stesen("B","Beta")),seterusnya)
+        self.assertEqual(p["ditemui_semula"], [])
+        p = pantau(snapshot(stesen(aras=None), stesen("B","Beta")),seterusnya)
+        self.assertEqual(p["ditemui_semula"], [])
 
     def test_tidak_mengubah_bacaan(self):
         d = snapshot(stesen())
