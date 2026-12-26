@@ -2842,6 +2842,43 @@ footer p:last-child {{margin-bottom:0}}
   .semua td::before {{width:6.9em;margin-inline-start:-7.4em;font-size:14px}}
   .pasang-jadual th,.pasang-jadual td {{font-size:12px;padding-inline:2px}}
 }}
+/* Ruang dalaman seragam, terutama jadual bertindan pada telefon. */
+@media(max-width:600px) {{
+  :root {{--ruang-sisi:16px;--lebar-label:7.7em;--celah-label:.6em}}
+  .band,.top {{padding-inline:var(--ruang-sisi)}}
+  .stack tr {{padding:14px var(--ruang-sisi);width:100%;box-sizing:border-box}}
+  .stack td,.stack th[scope=row] {{
+    padding:5px 0 5px calc(var(--lebar-label) + var(--celah-label));
+    white-space:normal;overflow-wrap:break-word;line-height:1.45;text-align:start;
+  }}
+  .stack td::before,.stack th[scope=row]::before {{
+    width:var(--lebar-label);margin-inline-start:calc(0px - var(--lebar-label) - var(--celah-label));
+    padding-inline-end:var(--celah-label);line-height:1.45;box-sizing:border-box;overflow-wrap:break-word;
+  }}
+  .semua tbody th[scope=row] {{
+    padding:0 0 9px;font-size:17px;line-height:1.4;box-shadow:none;
+  }}
+  .semua tbody th[scope=row]::before {{content:none}}
+  .semua td,.semua td.n,.semua td.rasmi {{
+    padding:5px 0 5px calc(var(--lebar-label) + var(--celah-label));
+    text-align:start;white-space:normal;overflow-wrap:break-word;
+  }}
+  .semua tr.kump {{padding:0}}
+  .semua tr.kump th {{padding:12px var(--ruang-sisi)}}
+  .semua tr.r-waspada {{box-shadow:inset 4px 0 var(--waspada)}}
+  .semua tr.r-amaran {{box-shadow:inset 4px 0 var(--amaran)}}
+  .semua tr.r-bahaya {{box-shadow:inset 4px 0 var(--bahaya)}}
+  .semua tr.r-waspada th[scope=row],.semua tr.r-amaran th[scope=row],.semua tr.r-bahaya th[scope=row] {{box-shadow:none}}
+  details.nd summary {{padding-inline-start:var(--ruang-sisi)}}
+  .pasang,.stesen header,.panduan,.kawasan-hasil,ol.hujan,.petunjuk,#pps>.lebar>p:not(.intro) {{padding-inline:var(--ruang-sisi)}}
+  .pasang-jadual .kini {{overflow-wrap:normal}}
+  .ramalan td span {{overflow-wrap:break-word}}
+}}
+@media(max-width:360px) {{
+  :root{{--ruang-sisi:14px;--lebar-label:6.9em;--celah-label:.55em}}
+  .stack td,.stack th[scope=row],.semua td {{font-size:14px}}
+  .semua tbody th[scope=row] {{font-size:16px}}
+}}
 </style>
 <script>try{{const t=localStorage.getItem('tema');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}}catch(e){{}}</script>
 <script>new MutationObserver(()=>{{for(const c of document.querySelectorAll('.stack td:not([data-l]),.stack th[scope=row]:not([data-l])')){{let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}}}).observe(document,{{childList:true,subtree:true}})</script>
