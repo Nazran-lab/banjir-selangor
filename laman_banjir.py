@@ -2465,8 +2465,10 @@ def jana_html(data, contoh=None):
         p = tahan.get("p") if tahan else beku.get("p") if beku.get("t") else None
         if p is not None and s.get("amaran") is not None and p >= s["amaran"]:
             masa = tahan.get("m") or s.get("masa")
+            masa_teks = ("pada " + e(_masa_penuh(masa, kini)) if _masa(masa) is not None
+                         else "(masa cerapan tidak tersedia)")
             pengesahan.append(f"<li><strong>{e(s['nama'])}</strong> ({e(s.get('daerah') or '')}): "
-                               f"rekod terdahulu {_m(p)} pada {e(_masa_penuh(masa, kini))}; "
+                               f"rekod terdahulu {_m(p)} {masa_teks}; "
                                f"{'lonjakan meragukan' if tahan else 'bacaan tidak berubah'}. "
                                "Bukan bacaan semasa atau amaran aktif.</li>")
     nota_pengesahan = ("<aside class='nota-sumber'><h3>Data dalam pengesahan</h3>"
