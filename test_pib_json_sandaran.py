@@ -110,6 +110,46 @@ class TestPIBJSON(unittest.TestCase):
         self.assertEqual(len(p),1)
         self.assertEqual(p[0]["graf_id"],self.h["graf_id"])
 
+    def test_new_legacy_json_triggers_html(self):
+        _,c,_=self.boot()
+        j=dict(self.j,q="27/12/2026 06:45")
+        # Non-F2 not eligible for JSON fallback, but its presence must trigger HTML.
+        legacy=dict(j,a="67890",b="Legacy station")
+        with patch.object(l,"baca_pib_json",return_value=[j,legacy]) as pj, \
+             patch.object(l,"baca_pib_sungai",return_value=[self.h]) as ph:
+            p,_,m=l.baca_pib_sumber({"pib_padanan_json":c},self.stesen,self.bila+dt.timedelta(minutes=15),False)
+        self.assertEqual(p,[self.h])
+        ph.assert_called_once()
+        pj.assert_called_once()
+    def test_invalid_unknown_json_triggers_html_and_preserves_cache(self):
+        _,c,_=self.boot()
+        j=dict(self.j,q="27/12/2026 06:45")
+        for extra in ([dict(j,a="67890",b="Unknown (F2)",n="Error")],["bad"]):
+            with self.subTest(extra=extra), patch.object(l,"baca_pib_json",return_value=[j]+extra), \
+                 patch.object(l,"baca_pib_sungai",return_value=[self.h]) as ph:
+                p,cache,m=l.baca_pib_sumber({"pib_padanan_json":c},self.stesen,self.bila+dt.timedelta(minutes=15),False)
+            self.assertEqual(p,[self.h])
+            self.assertEqual(cache["stesen"][0]["disahkan"],c["stesen"][0]["disahkan"])
+            self.assertFalse(cache["lengkap"])
+            ph.assert_called_once()
+
+    def test_malformed_cache_or_json_keeps_html(self):
+        _,c,_=self.boot()
+        c["stesen"][0]["nama"]=["invalid"]
+        with patch.object(l,"baca_pib_json",return_value=[dict(self.j,n=["invalid"])]), \
+             patch.object(l,"baca_pib_sungai",return_value=[self.h]):
+            p,_,_=l.baca_pib_sumber({"pib_padanan_json":c},self.stesen,self.bila+dt.timedelta(hours=2),False)
+        self.assertEqual(p,[self.h])
+
+    def test_html_threshold_change_revokes_old_crosswalk(self):
+        _,c,_=self.boot()
+        c["lengkap"]=False
+        with patch.object(l,"baca_pib_json") as pj, patch.object(l,"baca_pib_sungai",return_value=[dict(self.h,bahaya=12.)]):
+            p,cache,_=l.baca_pib_sumber({"pib_padanan_json":c},self.stesen,self.bila+dt.timedelta(minutes=15),False)
+        pj.assert_not_called()
+        self.assertFalse(cache["stesen"])
+        self.assertEqual(p[0]["bahaya"],12.)
+
     def test_healthy_primary_does_not_fetch_json(self):
         with patch.object(l,"baca_pib_json") as pj, patch.object(l,"baca_pib_sungai",return_value=[self.h]) as ph:
             p,c,m=l.baca_pib_sumber({},self.stesen,self.bila,True)
