@@ -2649,6 +2649,20 @@ def jana_html(data, contoh=None):
                    for r in (data.get("siren") or [])]
     pasang_titik = pasang_peta(_kini_myt.date(), _kini_myt)
     peta_html, peta_js = "", ""
+    lembangan_html, lembangan_script = "", ""
+    if (data.get("lembangan") or {}).get("lembangan"):
+        lembangan_html = f"""<details id="lembangan-panel" class="lembangan-panel" data-masa="{e(kini)}">
+  <summary><strong>Lembangan sungai anda</strong> <small>Semak mengikut sempadan hidrologi</small></summary>
+  <p class="kecil">Pilih lembangan untuk melihat lokasi pemantauan dan hujan dalam lembangan yang sama. Ini berbeza daripada semakan jarak dan daerah.</p>
+  <div class="kawasan-alat"><label for="lembangan-pilih">Pilih lembangan</label><select id="lembangan-pilih" disabled><option value="">Pilih lembangan</option></select></div>
+  <p id="lembangan-status" role="status">Buka panel untuk memuatkan ringkasan.</p>
+  <div id="lembangan-ringkas" aria-live="polite"></div>
+  <div class="kawasan-alat"><label for="lembangan-stesen">Pilih lokasi sungai</label><select id="lembangan-stesen" disabled><option value="">Pilih lokasi sungai</option></select></div>
+  <div id="lembangan-konteks" aria-live="polite"></div>
+</details>"""
+        lembangan_script = "<script src='lembangan-ui.js'></script>"
+    elif data.get("lembangan", {}).get("tersedia") is False:
+        lembangan_html = '<p class="kecil">Lapisan lembangan belum dapat disahkan. Peta biasa dan semakan jarak kekal tersedia.</p>'
     if titik:
         sumber_siren = ""
         peta_html = f"""<section class="band" id="kawasan">
@@ -2662,6 +2676,7 @@ def jana_html(data, contoh=None):
       <select id="kawasan-jejari"><option value="5">5 km</option><option value="10" selected>10 km</option><option value="20">20 km</option></select>
     </div>
     <div id="kawasan-hasil" class="kawasan-hasil" tabindex="-1" aria-live="polite" hidden></div>
+    {lembangan_html}
     <div id="peta" role="region" aria-label="Peta stesen paras air, hujan dan siren Selangor"></div>
     <ul class="petunjuk" aria-label="Petunjuk peta">
       <li class="kump">Paras air:</li><li><span class="ik lg">{ikon_air(WARNA_STATUS["bahaya"])}</span>Bahaya</li><li><span class="ik lg">{ikon_air(WARNA_STATUS["amaran"], gelap=True)}</span>Amaran</li><li><span class="ik lg">{ikon_air(WARNA_STATUS["waspada"], gelap=True)}</span>Waspada</li>
@@ -2672,7 +2687,7 @@ def jana_html(data, contoh=None):
 </section>"""
         peta_data = {"sungai": titik, "hujan": hujan_titik, "siren": siren_titik, "sirenLabel": SIREN_LABEL, "pasang": pasang_titik}
         peta_js = ("<script src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'></script><script>window.__PETA="
-                   + json.dumps(peta_data, ensure_ascii=False).replace("</", "<\\/") + ";</script><script>" + PETA_JS + "</script>")
+                   + json.dumps(peta_data, ensure_ascii=False).replace("</", "<\\/") + ";</script>" + lembangan_script + "<script>" + PETA_JS + "</script>")
 
     # --- amaran dan ramalan MET
     if amaran_met:
@@ -2956,6 +2971,14 @@ h2.bahagian{{font-size:clamp(26px,3vw,36px);line-height:1.1;margin:0 0 6px;font-
 .kawasan-senarai h4{{margin:0 0 6px;font-size:17px}}.kawasan-senarai ul{{list-style:none;margin:0;padding:0}}
 .kawasan-senarai li{{padding:6px 0;border-top:1px solid var(--garis);overflow-wrap:anywhere}}.kawasan-senarai li .kecil{{display:block;margin-left:20px}}
 .kawasan-hasil .penafian{{margin-top:12px}}
+.lembangan-panel{{border:1px solid var(--garis);border-radius:8px;padding:14px;margin:0 0 16px;overflow-wrap:anywhere}}
+.lembangan-panel summary{{min-height:44px;cursor:pointer;padding:10px 0;line-height:1.45}}.lembangan-panel summary small{{display:block;font-weight:400;margin-left:18px}}
+.lembangan-panel select{{max-width:100%;min-width:0;min-height:44px}}.lembangan-panel .kawasan-alat{{gap:8px;margin:12px 0}}
+.lembangan-panel h3,.lembangan-panel h4{{margin:12px 0 5px}}.lembangan-panel p{{margin:6px 0}}
+.lembangan-panel ul{{padding:0;list-style:none;margin:6px 0}}.lembangan-panel li{{border-top:1px solid var(--garis);padding:8px 0}}
+.lembangan-panel li small{{display:block}}.lembangan-panel [disabled]{{opacity:.7}}
+.lembangan-panel select:focus-visible,.lembangan-panel summary:focus-visible{{outline:3px solid var(--ink);outline-offset:2px}}
+
 .petunjuk{{list-style:none;display:flex;flex-wrap:wrap;gap:6px 18px;margin:-8px 0 0;padding:0;font-size:15px}}.petunjuk li{{display:flex;align-items:center}}
 .ik{{background:none;border:0}}.ik .ik-svg{{display:block;overflow:visible;filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))}}
 .ik.lg{{display:inline-flex;gap:2px;flex:0 0 auto;margin:0 8px 0 0;vertical-align:middle}}.ik.lg .ik-svg{{filter:none}}
@@ -3211,7 +3234,19 @@ ol.hujan li {{padding:10px 0;border-bottom:1px solid var(--sempadan)}}
 ol.hujan li:last-child {{border-bottom:none}}
 ol.hujan small {{line-height:1.4;overflow-wrap:anywhere}}
 ol.hujan b {{font-variant-numeric:tabular-nums;font-size:15px}}
-#pps>.lebar>p:not(.intro) {{background:var(--permukaan);border:1px solid var(--sempadan);border-left:5px solid var(--luar);border-radius:8px;padding:16px 18px;margin:18px 0 0}}
+#pps>.lebar>p:not(.intro):not(.kecil) {{background:var(--permukaan);border:1px solid var(--sempadan);border-left:5px solid var(--luar);border-radius:8px;padding:16px 18px;margin:18px 0 0}}
+/* PPS: visual hierarchy only; keep all status, source, counts and timestamps unchanged. */
+#pps>.lebar>p.kecil {{margin:8px 0 22px;padding:0 2px;font-size:14px;line-height:1.55;overflow-wrap:anywhere}}
+#pps>.lebar>h3 {{margin:22px 0 10px;line-height:1.35}}
+#jkm-nasional>p {{margin:0 0 12px;padding:12px 16px;border:1px solid var(--sempadan);border-left:4px solid var(--luar);border-radius:8px;background:var(--permukaan)}}
+#jkm-nasional details {{border:1px solid var(--sempadan);border-radius:8px;margin:0 0 8px;background:var(--bg);box-shadow:var(--bayang);min-width:0}}
+#jkm-nasional details>summary {{display:block;position:relative;padding:12px 38px 12px 14px;font-size:16px;line-height:1.5;white-space:normal;overflow-wrap:anywhere;min-height:44px;border-radius:8px}}
+#jkm-nasional details>summary::-webkit-details-marker {{display:none}}
+#jkm-nasional details>summary::after {{content:"";position:absolute;right:16px;top:20px;width:9px;height:9px;border-right:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:rotate(45deg)}}
+#jkm-nasional details[open]>summary {{border-bottom:1px solid var(--sempadan);border-radius:8px 8px 0 0}}
+#jkm-nasional details[open]>summary::after {{transform:rotate(-135deg)}}
+#jkm-nasional details .jadual {{margin:0;max-width:100%}}
+
 .panduan p {{margin:10px 0 14px}}
 .panduan li {{margin-bottom:8px}}
 footer p:last-child {{margin-bottom:0}}
@@ -3241,7 +3276,7 @@ footer p:last-child {{margin-bottom:0}}
   ol.hujan {{padding:8px 12px}}
   ol.hujan li {{gap:8px}}
   .panduan.kini {{outline-offset:1px}}
-  #pps>.lebar>p:not(.intro) {{padding:13px 14px}}
+  #pps>.lebar>p:not(.intro):not(.kecil) {{padding:13px 14px}}
 }}
 @media(max-width:360px) {{
   .hero h1 {{font-size:29px}}
@@ -3279,7 +3314,7 @@ footer p:last-child {{margin-bottom:0}}
   .semua tr.r-bahaya {{box-shadow:inset 4px 0 var(--bahaya)}}
   .semua tr.r-waspada th[scope=row],.semua tr.r-amaran th[scope=row],.semua tr.r-bahaya th[scope=row] {{box-shadow:none}}
   details.nd summary {{padding-inline-start:var(--ruang-sisi)}}
-  .pasang,.stesen header,.panduan,.kawasan-hasil,ol.hujan,.petunjuk,#pps>.lebar>p:not(.intro) {{padding-inline:var(--ruang-sisi)}}
+  .pasang,.stesen header,.panduan,.kawasan-hasil,ol.hujan,.petunjuk,#pps>.lebar>p:not(.intro):not(.kecil) {{padding-inline:var(--ruang-sisi)}}
   .pasang-jadual .kini {{overflow-wrap:normal}}
   .ramalan td span {{overflow-wrap:break-word}}
 }}
@@ -3469,7 +3504,7 @@ balik.addEventListener('click',()=>{zoom.hidden=true;peta.hidden=false;z.scrollI
 }})();"""
 
 PETA_JS = r'''(()=>{
-const D=window.__PETA;if(!D||!window.L)return;
+const D=window.__PETA;if(!D||!window.L){if(typeof window.pasangLembangan==='function')window.pasangLembangan(null,null);return;}
 const W={bahaya:'#d4351c',amaran:'#f47738',waspada:'#ffdd00',normal:'#00703c',luar:'#8a9499'};
 const LB={bahaya:'Bahaya',amaran:'Amaran',waspada:'Waspada',normal:'Normal',luar:'Tiada bacaan semasa'};
 const Z={bahaya:4,amaran:3,waspada:2,normal:1,luar:0};
@@ -3605,6 +3640,7 @@ function semak(){
 btn.addEventListener('click',semak);
 jej.addEventListener('change',()=>{if(akhir)papar(...akhir)});
 m.on('click',ev=>{akhir=[ev.latlng.lat,ev.latlng.lng,'peta'];papar(...akhir)});
+if(typeof window.pasangLembangan==='function')window.pasangLembangan(m,L);
 try{if(sessionStorage.getItem('semak')==='1')semak()}catch(e){}
 })();'''
 
@@ -3661,6 +3697,25 @@ def main():
         log(f"Pemantauan stesen: ralat ({type(e).__name__}: {e})")
         data["pemantauan_stesen"] = {"masa_semakan": data.get("dikemas_kini"), "ralat": type(e).__name__}
     os.makedirs(a.keluar, exist_ok=True)
+    # Lapisan geografi statik, tiada kutipan data tambahan atau perubahan amaran.
+    # Abaikan salinan lembangan snapshot lama dan bina hanya daripada GIS versi sah.
+    data.pop("lembangan", None)
+    try:
+        import lembangan as lb_geo
+        import shutil
+        g, nama, meta = lb_geo.read_asset()
+        konteks = lb_geo.build_context(data, g, nama, meta, kumpulan_kembar,
+                                        kumpul_lokasi, bacaan_semasa, _trend)
+        geom = lb_geo.publish_geometry(g, nama, meta, a.keluar)
+        for key, info in geom.items():
+            konteks["lembangan"][key]["geometri"] = info
+        shutil.copyfile(os.path.join(os.path.dirname(__file__), "lembangan-ui.js"),
+                        os.path.join(a.keluar, "lembangan-ui.js"))
+        data["lembangan"] = konteks
+        log(f"Lembangan: {len(g)} ID; padanan sensor {konteks['kiraan'].get('sensor_padan', 0)}")
+    except Exception as exc:
+        data["lembangan"] = {"schema": 1, "tersedia": False}
+        log(f"Lembangan tidak tersedia: {type(exc).__name__} ({exc})")
     if data.get("met"):
         data["met"]["peta"] = jana_peta_met(data["met"], a.keluar)
     with open(os.path.join(a.keluar, "index.html"), "w", encoding="utf-8") as f:

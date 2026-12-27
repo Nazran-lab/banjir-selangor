@@ -1,0 +1,10 @@
+{
+  "source": "https://jpsselgis.selangor.gov.my/gis/rest/services/AppHydro/Informasi_Sungai/FeatureServer/2",
+  "crs": "EPSG:4326",
+  "sha256_geojson": "65042790357a72efd27f5d70aa8f00ef8c2e8144526e78a0256ba9393173cd86",
+  "retrieved_myt": "2026-12-27T07:49:02+08:00",
+  "source_updated": null,
+  "features": 98,
+  "basins": 9,
+  "unique_polygon_parts": 49
+}
