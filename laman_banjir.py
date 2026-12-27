@@ -2786,7 +2786,7 @@ def jana_html(data, contoh=None):
 
     # --- PPS: data JKM tidak tersedia bukan 0 PPS; semak masa sumber.
     from jkm_pps import render as render_jkm, render_national
-    pps_html = "<h3>Selangor – PPS dalam rekod JKM</h3>" + render_jkm(data.get("pps"), data.get("pps_info"), kini)
+    pps_html = "<h3>Selangor – PPS dalam rekod JKM</h3>" + render_jkm(data.get("pps"), data.get("pps_info"), kini, data.get("pps_nasional"), data.get("pps_nasional_info"))
     pps_html += render_national(data.get("pps_nasional"), data.get("pps_nasional_info"), kini)
 
     # --- stesen mengikut daerah (permintaan Cloud 24 Dis 2026: satukan Semua stesen, Stesen pada paras normal

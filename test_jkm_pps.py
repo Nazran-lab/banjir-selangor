@@ -192,6 +192,7 @@ class NationalFallback(unittest.TestCase):
         r,i=jkm.collect_national(mock.Mock(side_effect=[self.page,json.JSONDecodeError("invalid","x",0)]),NOW,snapshot_path=self.path);self.assertIsNone(r)
     def test_timeout_fallback_preserves_source_and_discloses(self):
         r,i=self.fail();self.assertEqual(r[0]["mangsa"],23);self.assertEqual(i["mod_sumber"],"salinan_github")
+        self.assertFalse(i["senarai_lengkap_disahkan"]);self.assertNotIn("Tiada PPS Selangor tersenarai",jkm.render(None,None,NOW,r,i))
         self.assertEqual(i["masa_sumber"],"2026-12-27T07:44+08:00");self.assertEqual(i["masa_semakan"],NOW[:16]+"+08:00")
         h=jkm.render_national(r,i,NOW);self.assertIn("Sumber: <a href=",h);self.assertIn("Data setakat",h);self.assertNotIn("salinan",h.casefold());self.assertNotIn("Capaian langsung gagal",h);self.assertNotIn("bukan bacaan langsung",h);self.assertIn("Data setakat 27/12/2026 07:44 MYT",h);self.assertEqual(h.count("27/12/2026 07:44 MYT"),1);self.assertIn("sebab_capaian",i)
         self.assertNotIn("PPS Ujian",jkm.render_national(r,i,"2026-12-27T11:00:00+08:00"))
@@ -207,17 +208,55 @@ class NationalFallback(unittest.TestCase):
     def test_real_reviewed_snapshot_projection(self):
         p=pathlib.Path(jkm.NATIONAL_SNAPSHOT)
         import hashlib
-        self.assertEqual(hashlib.sha256(p.read_bytes()).hexdigest(),"451102438f059c6d1bd7a651c3f0f934183a4ddf795fdbede4db918442dd6db3")
-        r,i=jkm.collect_national(mock.Mock(side_effect=TimeoutError()),"2026-12-27T08:50:00+08:00",snapshot_path=p)
-        self.assertEqual(len(r),35);self.assertEqual(i["masa_sumber"],"2026-12-27T08:44+08:00");self.assertEqual(i["mod_sumber"],"salinan_github")
+        self.assertEqual(hashlib.sha256(p.read_bytes()).hexdigest(),"9372ee8165b18ac1cf24fa8953a651fc1dc67b4d8c51dcc661d60557e2b1b54b")
+        r,i=jkm.collect_national(mock.Mock(side_effect=TimeoutError()),"2026-12-27T10:24:00+08:00",snapshot_path=p)
+        self.assertEqual(len(r),38);self.assertEqual(i["masa_sumber"],"2026-12-27T10:22+08:00");self.assertEqual(i["mod_sumber"],"salinan_github")
         self.assertEqual({x["negeri"] for x in r},{"Pahang","Perak","Sarawak","Terengganu"})
-        self.assertIn("35 PPS tersenarai di 4 negeri",jkm.render_national(r,i,"2026-12-27T08:50:00+08:00"))
+        self.assertTrue(i["senarai_lengkap_disahkan"]);self.assertEqual((i["pps_sumber_nasional"],i["keluarga_sumber_nasional"],i["mangsa_sumber_nasional"]),(38,634,2046))
+        h=jkm.render(None,jkm.base_info("2026-12-27T10:24:00+08:00"),"2026-12-27T10:24:00+08:00",r,i)
+        self.assertIn("Tiada PPS Selangor tersenarai.",h);self.assertIn("Data setakat 27/12/2026 10:22 MYT",h);self.assertNotIn("0 PPS",h)
+        self.assertNotIn("Tiada PPS Selangor tersenarai",jkm.render(None,None,"2026-12-27T13:23:00+08:00",r,i))
+        self.assertIsNone(jkm.collect_national(mock.Mock(side_effect=TimeoutError()),"2026-12-27T13:23:00+08:00",snapshot_path=p)[0])
+        self.assertIn("38 PPS tersenarai di 4 negeri",jkm.render_national(r,i,"2026-12-27T10:24:00+08:00"))
         import test_paparan as fixtures
-        data=fixtures.data(fixtures.stesen("Alfa"));data["dikemas_kini"]="2026-12-27T08:50:00+08:00";data.update(pps_nasional=r,pps_nasional_info=i)
+        data=fixtures.data(fixtures.stesen("Alfa"));data["dikemas_kini"]="2026-12-27T10:24:00+08:00";data.update(pps_nasional=r,pps_nasional_info=i)
         src=pathlib.Path(self.tmp.name)/"genuine.json";out=pathlib.Path(self.tmp.name)/"out";src.write_text(json.dumps(data))
         subprocess.run([sys.executable,"laman_banjir.py","--contoh",str(src),"--keluar",str(out),"--nota-contoh","Ujian dalaman data PPS rasmi"],check=True,capture_output=True)
         h=(out/"index.html").read_text();v=json.loads((out/"data.json").read_text())
-        self.assertIn("35 PPS tersenarai di 4 negeri",h);self.assertIn("Sumber: <a href=",h);self.assertIn("Data setakat",h);self.assertNotIn("salinan",h.casefold());self.assertEqual(v["pps_nasional_info"]["masa_sumber"],"2026-12-27T08:44+08:00")
+        self.assertIn("38 PPS tersenarai di 4 negeri",h);self.assertIn("Sumber: <a href=",h);self.assertIn("Data setakat",h);self.assertNotIn("salinan",h.casefold());self.assertEqual(v["pps_nasional_info"]["masa_sumber"],"2026-12-27T10:22+08:00");self.assertTrue(v["pps_nasional_info"]["senarai_lengkap_disahkan"]);self.assertIn("Tiada PPS Selangor tersenarai.",h)
+
+
+class StateAbsence(unittest.TestCase):
+    def setUp(self):
+        self.r=row(negeri="Pahang",idnegeri="6",seasonmain_id="6",season_id="1481",mangsa=23,keluarga=5)
+        self.aggregate=f"<div>Dikemaskini pada {STAMP} PPS Buka 1 Mangsa 23 Keluarga 5</div>"
+        self.meta,_=jkm.parse_landing(page(a="0",b="0",state="",more=self.aggregate),NOW,nasional=True)
+        self.state_meta=jkm.base_info(NOW)
+    def use(self,rows,meta=None,now=NOW,sel=None,state=None):
+        r,i=jkm.parse_national_table({"ppsbuka":rows},meta or self.meta)
+        return jkm.render(sel,state or self.state_meta,now,r,i),i
+    def test_complete_list_only_absence_and_state_precedence(self):
+        h,i=self.use([self.r]);self.assertTrue(i["senarai_lengkap_disahkan"])
+        self.assertIn("Tiada PPS Selangor tersenarai.",h);self.assertIn("Data setakat 27/12/2026 07:44 MYT",h);self.assertNotIn("0 PPS",h)
+        self.assertIn("10800000",h);self.assertIn("id='jkm-lapuk'",h)
+        sm,_=jkm.parse_landing(page(),NOW);sr,sm=jkm.parse_table({"ppsbuka":[row(mangsa=17)]},sm)
+        h,_=self.use([self.r],sel=sr,state=sm);self.assertIn("PPS Ujian",h);self.assertNotIn("Tiada PPS Selangor tersenarai",h)
+        sr,sm=jkm.parse_table({"ppsbuka":[row(mangsa=None)]},sm)
+        h,_=self.use([self.r],sel=sr,state=sm);self.assertNotIn("Tiada PPS Selangor tersenarai",h)
+    def test_partial_expired_present_mismatched_and_old_schema(self):
+        old,_=jkm.parse_landing(page(a="0",b="0",state=""),NOW,nasional=True)
+        for rows,meta in (([self.r],old),([dict(self.r,mangsa=99)],self.meta),([dict(self.r,keluarga=None)],self.meta),([self.r,dict(self.r)],self.meta),([self.r,dict(self.r,id=None)],self.meta),([dict(self.r,negeri="Selangor",idnegeri="10")],self.meta),([dict(self.r,idnegeri="10")],self.meta),([dict(self.r,negeri="Selangor")],self.meta)):
+            with self.subTest(rows=rows,meta=meta):
+                h,i=self.use(rows,meta=meta);self.assertNotIn("Tiada PPS Selangor tersenarai",h);self.assertIn("Data belum tersedia",h)
+        h,_=self.use([self.r],now="2026-12-27T11:00:00+08:00");self.assertNotIn("Tiada PPS Selangor tersenarai",h)
+        wrong_stamp,_=jkm.parse_landing(page(a="0",b="0",state="",more=self.aggregate.replace(STAMP,"27 Dec 2026, 07:43 AM")),NOW,nasional=True)
+        r,i=jkm.parse_national_table({"ppsbuka":[self.r]},wrong_stamp);self.assertFalse(i.get("senarai_lengkap_disahkan"))
+    def test_dynamic_expiry_for_absence(self):
+        import re,shutil
+        if not shutil.which("node"):self.skipTest("Node diperlukan")
+        h,i=self.use([self.r]);script=next(x for x in re.findall(r"<script>(.*?)</script>",h,re.S) if "jkm-bacaan" in x)
+        js=r"""const vm=require('vm'),assert=require('assert');let t=Date.parse('2026-12-27T10:43+08:00'),tick;const x={dataset:{masa:'2026-12-27T07:44+08:00'},hidden:false},y={hidden:true};vm.runInNewContext(process.argv[1],{Date:{parse:Date.parse,now:()=>t},document:{getElementById:id=>id==='jkm-bacaan'?x:y},setInterval:f=>tick=f});assert(!x.hidden);assert(y.hidden);t=Date.parse('2026-12-27T10:45+08:00');tick();assert(x.hidden);assert(!y.hidden);"""
+        subprocess.run(["node","-e",js,script],check=True,capture_output=True)
 
 
 class Generation(unittest.TestCase):
