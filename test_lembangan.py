@@ -62,6 +62,16 @@ class Geometry(unittest.TestCase):
         self.assertEqual(geo.match(101.5,3.5,g),(1,"padan"))
         self.assertEqual(geo.match(101.8,3.8,g),(None,"bertindih"))
 
+    def test_exact_duplicate_polygon_dedup_preserves_raw_count(self):
+        f=feature(1,[rect(101,3,1,1)])
+        g,n,c=geo.read_features(dataset(f,copy.deepcopy(f)))
+        self.assertEqual(c,2);self.assertEqual(len(g[1]),1)
+        self.assertEqual(geo.match(101.5,3.5,g),(1,"padan"))
+        with tempfile.TemporaryDirectory() as d:
+            info=geo.publish_geometry(g,n,{"sha256_geojson":"a"*64},d)["1"]
+            out=json.loads((pathlib.Path(d)/info["fail"]).read_text())
+            self.assertEqual(len(out["geometry"]["coordinates"]),1)
+
     def test_bad_crs_empty_unclosed_degenerate_and_duplicate_name(self):
         cases=[{"type":"FeatureCollection","features":[]},
                dataset(feature(1,[[[101,3],[102,3],[102,4],[101,4]]])),
@@ -70,6 +80,17 @@ class Geometry(unittest.TestCase):
         for case in cases:
             with self.subTest(case=case):
                 with self.assertRaises(ValueError):geo.read_features(case)
+
+    def test_real_versioned_official_asset(self):
+        g,n,m=geo.read_asset()
+        self.assertEqual(m["sha256_geojson"],"65042790357a72efd27f5d70aa8f00ef8c2e8144526e78a0256ba9393173cd86")
+        self.assertEqual(m["features"],98);self.assertEqual(len(g),9)
+        self.assertEqual(sum(map(len,g.values())),49)
+        self.assertIsNone(m["source_updated"])
+        with tempfile.TemporaryDirectory() as d:
+            info=geo.publish_geometry(g,n,m,d)
+            self.assertEqual(len(info),9)
+            self.assertTrue(all(x["fail"] and x["gzip_bait"]<150000 for x in info.values()))
 
     def test_static_hash_and_missing(self):
         raw=json.dumps(dataset(feature(1,[rect(101,3,1,1)]))).encode()

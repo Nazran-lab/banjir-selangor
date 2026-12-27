@@ -55,6 +55,7 @@ def read_features(raw):
         raise ValueError("GIS tiada poligon")
     out = collections.defaultdict(list)
     names = {}
+    seen = set()
     for f in features:
         if not isinstance(f, dict) or f.get("type") != "Feature":
             raise ValueError("Ciri GIS tidak sah")
@@ -84,7 +85,12 @@ def read_features(raw):
                 area = sum(a[0]*b[1]-b[0]*a[1] for a,b in zip(r,r[1:]))
                 if abs(area) < 1e-14:
                     raise ValueError("Cincin kawasan sifar")
-            out[key].append((poly, _bbox(poly)))
+            # JPS layer includes exact duplicate rows. Preserve source count/hash,
+            # collapse only byte-equivalent parsed coordinates under the same ID.
+            identity=(key,json.dumps(poly,separators=(",",":"),allow_nan=False))
+            if identity not in seen:
+                seen.add(identity)
+                out[key].append((poly, _bbox(poly)))
     return out, names, len(features)
 
 
@@ -101,7 +107,8 @@ def read_asset(path=STATIC, meta=META):
         raise ValueError("Saiz GIS tidak munasabah")
     raw = json.loads(blob)
     grouped, names, n = read_features(raw)
-    if doc.get("features") != n or doc.get("basins") != len(grouped):
+    if (doc.get("features") != n or doc.get("basins") != len(grouped) or
+        ("unique_polygon_parts" in doc and doc["unique_polygon_parts"] != sum(map(len,grouped.values())))):
         raise ValueError("Kiraan GIS tidak sepadan")
     return grouped, names, doc
 

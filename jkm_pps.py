@@ -1,0 +1,287 @@
+"""InfoBencana JKM: list active PPS in Selangor only, with provenance.
+One existing collector. The landing page supplies state/season/source time;
+the official table endpoint supplies PPS list only if that state metadata is usable.
+A blank/expired/unbound listing is not evidence of zero PPS.
+"""
+import datetime as dt
+import html
+from html.parser import HTMLParser
+import math
+import re
+from urllib.parse import urlencode
+
+HOST = "infobencanajkmv2.jkm.gov.my"
+BASE = "https://" + HOST
+LANDING = BASE + "/landing/index.php?a=10&b=0"
+TABLE = BASE + "/api/data-dashboard-table-pps.php"
+MYT = dt.timezone(dt.timedelta(hours=8))
+MAX_HOURS = 3  # konservatif untuk paparan maklumat JKM; bukan ambang/piawaian amaran rasmi.
+DIGITS = re.compile(r"[0-9]+")
+DATE_RE = re.compile(r"Dikemaskini\s+pada\s*(\{?Tiada\s+Data\s+Kemaskini\}?|[0-9]{1,2}\s+[A-Za-z]{3}\s+[0-9]{4},\s*[0-9]{1,2}:[0-9]{2}\s*(?:AM|PM))", re.I)
+
+
+class Landing(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.tables=[]
+        self.text=[]
+        self.skip=0
+    def handle_starttag(self, tag, attrs):
+        a=dict(attrs)
+        if tag in ("script","style"):
+            self.skip+=1
+        if not self.skip and tag=="table" and a.get("id")=="overviewPPS":
+            self.tables.append(a)
+    def handle_endtag(self, tag):
+        if tag in ("script","style") and self.skip:
+            self.skip-=1
+    def handle_data(self, s):
+        if not self.skip:
+            self.text.append(s)
+
+
+def as_time(value):
+    if isinstance(value,dt.datetime):
+        return value.astimezone(MYT) if value.tzinfo else None
+    try:
+        t=dt.datetime.fromisoformat(value)
+        return t.astimezone(MYT) if t.tzinfo else None
+    except (TypeError,ValueError,OverflowError):
+        return None
+
+
+def iso(value):
+    t=as_time(value)
+    return t.isoformat(timespec="minutes") if t else None
+
+
+def is_fresh(source, now):
+    a,b=as_time(source),as_time(now)
+    return bool(a and b and dt.timedelta(0)<=b-a<=dt.timedelta(hours=MAX_HOURS))
+
+
+def base_info(now):
+    return {"schema":1,"status":"tiada_data","sumber":"InfoBencana JKM","pautan":LANDING,
+            "masa_semakan":iso(now),"masa_sumber":None,"musim_utama":None,"musim_negeri":None,
+            "jumlah_pps":None,"jumlah_mangsa":None,"jumlah_keluarga":None,
+            "pps_disahkan":0,"rekod_ditolak":0,"duplikat":0,"sebab":"Data belum dapat disahkan"}
+
+
+def parse_landing(page, now):
+    """Recognize official public table metadata, never infer a state or current season.
+    Require all observed source-update stamps to agree and be fresh.
+    """
+    info=base_info(now)
+    if not isinstance(page,str) or not page:
+        info["sebab"]="Halaman JKM tidak dapat dibaca"
+        return info, None
+    p=Landing()
+    try:
+        p.feed(page);p.close()
+    except (TypeError,ValueError):
+        return info,None
+    if len(p.tables)!=1:
+        info["sebab"]="Skema jadual JKM tidak dapat disahkan"
+        return info,None
+    a=p.tables[0]
+    if a.get("data-bs-a")!="10" or a.get("data-bs-b") not in ("","0"):
+        info["sebab"]="Skop Selangor / semua bencana tidak dapat disahkan"
+        return info,None
+    stamps=DATE_RE.findall(" ".join(p.text))
+    if not stamps or any("tiada" in s.casefold() for s in stamps):
+        info["sebab"]="JKM memaparkan Tiada Data Kemaskini atau masa tidak tersedia"
+        return info,None
+    parsed=set()
+    for v in stamps:
+        try:
+            parsed.add(dt.datetime.strptime(" ".join(v.split()),"%d %b %Y, %I:%M %p").replace(tzinfo=MYT))
+        except ValueError:
+            info["sebab"]="Masa sumber JKM tidak dapat dibaca"
+            return info,None
+    if len(parsed)!=1:
+        info["sebab"]="Masa kemas kini JKM tidak sepadan"
+        return info,None
+    stamp=next(iter(parsed));info["masa_sumber"]=iso(stamp)
+    if not is_fresh(stamp,now):
+        info["status"]="lapuk"
+        info["sebab"]="Masa sumber di luar had kesegaran paparan atau berada di hadapan"
+        return info,None
+    main=a.get("data-bs-seasonmain-id","");state=a.get("data-bs-seasonnegeri-id","")
+    if not DIGITS.fullmatch(main or "") or not DIGITS.fullmatch(state or "") or int(main)<=0 or int(state)<=0:
+        info["sebab"]="Musim negeri JKM belum dapat disahkan"
+        return info,None
+    info.update(musim_utama=str(int(main)),musim_negeri=str(int(state)),sebab=None)
+    url=TABLE+"?"+urlencode({"a":a["data-bs-a"],"b":a["data-bs-b"],"seasonmain_id":main,"seasonnegeri_id":state})
+    return info,url
+
+
+def public_text(value, limit=160):
+    if not isinstance(value,str):
+        return None
+    s=" ".join(value.split())
+    if not s or len(s)>limit or "<" in s or ">" in s:
+        return None
+    return s
+
+
+def count(value):
+    if isinstance(value,bool):
+        return None
+    if isinstance(value,int):
+        return value if value>=0 else None
+    if isinstance(value,float) and math.isfinite(value) and value.is_integer():
+        return int(value) if value>=0 else None
+    if isinstance(value,str):
+        s=value.strip()
+        if re.fullmatch(r"[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+",s):
+            return int(s.replace(",",""))
+    return None
+
+
+def positive_id(value):
+    if isinstance(value,bool):
+        return None
+    s=str(value) if isinstance(value,(str,int)) else ""
+    return str(int(s)) if DIGITS.fullmatch(s) and int(s)>0 else None
+
+
+def parse_table(raw, meta):
+    """Only 'ppsbuka' official shape. Unknown/mismatched state or identity withheld.
+    Counts remain None unless explicit nonnegative integers. Duplicate conflicting
+    records are excluded, not silently summed or arbitrarily chosen.
+    """
+    info=dict(meta)
+    if not isinstance(raw,dict) or not isinstance(raw.get("ppsbuka"),list):
+        info["sebab"]="Format senarai PPS JKM tidak dapat disahkan"
+        return None,info
+    records={}; conflicts=set();bad=0;dups=0
+    for x in raw["ppsbuka"]:
+        if not isinstance(x,dict):
+            bad+=1;continue
+        state=public_text(x.get("negeri")); sid=positive_id(x.get("idnegeri"))
+        if not state or state.casefold()!="selangor" or sid!="10":
+            bad+=1;continue
+        # Both season IDs are fields in the official open-PPS table.
+        if positive_id(x.get("seasonmain_id"))!=meta.get("musim_utama") or positive_id(x.get("season_id"))!=meta.get("musim_negeri"):
+            bad+=1;continue
+        k=positive_id(x.get("id"));name=public_text(x.get("nama"));district=public_text(x.get("daerah"))
+        if not k or not name or not district:
+            bad+=1;continue
+        opened=public_text(x.get("buka"),40)
+        if opened and not re.fullmatch(r"[0-9]{1,2}\s+[A-Za-z]{3}(?:\s+[0-9]{4})?",opened):
+            opened=None
+        row={"id":k,"nama":name,"daerah":district,"mukim":public_text(x.get("mukim")),
+             "buka":opened,"mangsa":count(x.get("mangsa")),"keluarga":count(x.get("keluarga"))}
+        if k in conflicts:
+            dups+=1;continue
+        if k in records:
+            dups+=1
+            if records[k]!=row:
+                conflicts.add(k);del records[k];bad+=1
+        else:
+            records[k]=row
+    # Different record IDs for the exact same site and district cannot be safely counted twice.
+    site={}
+    for k,row in list(records.items()):
+        key=(row["nama"].casefold(),row["daerah"].casefold())
+        site.setdefault(key,[]).append(k)
+    for ids in site.values():
+        if len(ids)>1:
+            for k in ids:del records[k]
+            bad+=len(ids);dups+=len(ids)-1
+    rows=sorted(records.values(),key=lambda r:(r["daerah"].casefold(),r["nama"].casefold(),r["id"]))
+    info.update(rekod_ditolak=bad,duplikat=dups,pps_disahkan=len(rows))
+    if bad:
+        info.update(status="separa" if rows else "tiada_data",sebab="Sebahagian identiti/skop PPS tidak dapat disahkan")
+    else:
+        info["jumlah_pps"]=len(rows)
+        if not rows:
+            info.update(status="disahkan_kosong",jumlah_mangsa=0,jumlah_keluarga=0,sebab=None)
+            return [],info
+        for field in ("mangsa","keluarga"):
+            if all(r[field] is not None for r in rows):
+                info["jumlah_"+field]=sum(r[field] for r in rows)
+        complete=all(info["jumlah_"+f] is not None for f in ("mangsa","keluarga"))
+        info.update(status="semasa" if complete else "separa",
+                    sebab=None if complete else "Sebahagian jumlah mangsa/keluarga tidak tersedia")
+    return (rows if rows else None),info
+
+
+def collect(fetch, now, log=lambda m:None):
+    """Exactly one landing request; one additional official table only if
+    scoped current season/timestamp confirmed. No independent schedule, no national fetch.
+    """
+    try:
+        page=fetch(LANDING,HOST,20,BASE+"/landing/",jenis="html")
+        info,url=parse_landing(page,now)
+    except Exception as ex:
+        info=base_info(now)
+        info["sebab"]="Halaman JKM tidak dapat dicapai"
+        log(f"PPS JKM: halaman gagal ({type(ex).__name__})")
+        return None,info
+    if not url:
+        log("PPS JKM: "+info["sebab"])
+        return None,info
+    try:
+        raw=fetch(url,HOST,20,LANDING)
+        return parse_table(raw,info)
+    except Exception as ex:
+        info["sebab"]="Senarai PPS JKM tidak dapat dicapai"
+        log(f"PPS JKM: senarai gagal ({type(ex).__name__})")
+        return None,info
+
+
+def render(rows,info,now):
+    """Only display active/confirmed-zero numbers when provenance is present and fresh."""
+    e=lambda x:html.escape(str(x),quote=True)
+    meta=info if isinstance(info,dict) and info.get("schema")==1 else base_info(now)
+    source=meta.get("masa_sumber")
+    check_t=as_time(meta.get("masa_semakan"))
+    t=as_time(now)
+    # Collection starts before the JKM request; a newer JKM check can legitimately
+    # be later than the global generation timestamp. Never use an unparsed clock.
+    if check_t and t and check_t>t:
+        now=check_t
+    def guard(content):
+        # Static pages can remain open or cached after build; no network request.
+        return (f"<div id='jkm-bacaan' data-masa='{e(source)}'>{content}</div>"
+                "<p id='jkm-lapuk' hidden role='status'><strong>Data JKM sudah lapuk atau masa tidak dapat disahkan.</strong> Jumlah semasa tidak diketahui; semak pautan rasmi di bawah.</p>"
+                "<script>(()=>{const x=document.getElementById('jkm-bacaan'),y=document.getElementById('jkm-lapuk');"
+                "if(!x||!y)return;const f=()=>{const a=Date.now()-Date.parse(x.dataset.masa);const lapuk=!Number.isFinite(a)||a<0||a>10800000;x.hidden=lapuk;y.hidden=!lapuk};f();setInterval(f,60000)})()</script>")
+    stamp=(as_time(source).strftime("%d/%m/%Y %H:%M MYT") if as_time(source) else "tidak tersedia")
+    checked=(as_time(meta.get("masa_semakan")).strftime("%d/%m/%Y %H:%M MYT") if as_time(meta.get("masa_semakan")) else "tidak tersedia")
+    foot=(f"<p class='kecil'>Sumber: <a href='{e(LANDING)}'>InfoBencana JKM – Selangor</a>. "
+          f"Kemas kini JKM: {e(stamp)}. Semakan laman: {e(checked)}. "
+          f"Had kesegaran paparan: {MAX_HOURS} jam (bukan piawaian rasmi JKM). Senarai ini merangkumi semua bencana dalam rekod JKM, bukan banjir sahaja.</p>")
+    state=meta.get("status")
+    if not is_fresh(source,now) or state not in ("semasa","separa","disahkan_kosong"):
+        return (f"<p><strong>Status PPS belum dapat disahkan.</strong> {e(meta.get('sebab') or 'Data sumber tidak semasa atau tidak tersedia')}. "
+                "Jumlah PPS, keluarga dan mangsa tidak tersedia; keadaan ini tidak bermaksud 0 PPS atau tiada bencana.</p>"+foot)
+    if state=="disahkan_kosong" and rows==[] and meta.get("jumlah_pps")==0 and meta.get("jumlah_mangsa")==0 and meta.get("jumlah_keluarga")==0:
+        return guard("<p class='tenang'>JKM merekodkan 0 PPS dibuka dalam senarai Selangor setakat masa sumber di bawah. "
+                "Ini bukan jaminan bahawa tiada bencana atau semua kawasan selamat.</p>")+foot
+    if not isinstance(rows,list) or not rows:
+        return "<p>Senarai PPS belum dapat disahkan. Tiada jumlah dipaparkan.</p>"+foot
+    if not all(isinstance(r,dict) and r.get('nama') and r.get('daerah') for r in rows):
+        return "<p>Senarai PPS tidak lengkap. Tiada jumlah dipaparkan.</p>"+foot
+    def number(v):
+        n=count(v)
+        return f"{n:,}" if n is not None else "Tidak tersedia"
+    partial=state=="separa"
+    camps=meta.get("jumlah_pps")
+    label="PPS dibuka (direkodkan)" if camps is not None else "PPS dikenal pasti (separa)"
+    first=number(camps if camps is not None else meta.get("pps_disahkan"))
+    total=f"<div class='angka'><div><b>{first}</b><span>{label}</span></div>"
+    for field,title in (("keluarga","keluarga"),("mangsa","mangsa")):
+        v=meta.get("jumlah_"+field)
+        total+=(f"<div><b>{number(v)}</b><span>{title}</span></div>" if v is not None else f"<div><strong>Tidak tersedia</strong><br><span>Jumlah {title}</span></div>")
+    total+="</div>"
+    if partial:
+        total="<p><strong>Data separa.</strong> "+e(meta.get("sebab") or "Jumlah belum lengkap")+". Angka yang tidak tersedia bukan sifar.</p>"+total
+    cols=("PPS","Daerah","Mukim","Dibuka (JKM)","Keluarga","Mangsa")
+    body=[]
+    for r in rows:
+        values=(r["nama"],r["daerah"],r.get("mukim") or "–",r.get("buka") or "–",number(r.get("keluarga")),number(r.get("mangsa")))
+        body.append("<tr>"+"".join(f"<td data-l='{e(c)}'>{e(v)}</td>" for c,v in zip(cols,values))+"</tr>")
+    table="<div class='jadual'><table class='stack'><thead><tr>"+"".join(f"<th scope='col'>{e(c)}</th>" for c in cols)+"</tr></thead><tbody>"+"".join(body)+"</tbody></table></div>"
+    return guard(total+table)+foot

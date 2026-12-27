@@ -1433,20 +1433,9 @@ def jana_peta_met(met, keluar):
     return out
 
 
-def baca_pps():
-    try:
-        d = _ambil(f"https://{JKM_HOST}/api/pusat-buka.php?a=10&b=0", JKM_HOST, 20, f"https://{JKM_HOST}/")
-    except Exception as e:
-        log(f"PPS JKM tidak dapat dibaca ({type(e).__name__})")
-        return None
-    rows = d if isinstance(d, list) else next((v for v in (d or {}).values() if isinstance(v, list)), [])
-    out = []
-    for r in rows:
-        if isinstance(r, dict) and "selangor" in str(r.get("negeri") or "selangor").lower():
-            out.append({"nama": str(r.get("name") or r.get("nama") or "").strip(),
-                        "daerah": str(r.get("daerah") or "").strip().title(),
-                        "mangsa": int(_nombor(r.get("mangsa")) or 0), "keluarga": int(_nombor(r.get("keluarga")) or 0)})
-    return out
+def baca_pps(bila):
+    from jkm_pps import collect
+    return collect(_ambil, dt.datetime.now(MYT), log)
 
 
 def kumpul(lama=None):
@@ -1531,7 +1520,7 @@ def kumpul(lama=None):
         for t in data.get("hujan_peta") or []:
             t.pop("_i", None)
     data["met"] = baca_met(bila)
-    data["pps"] = baca_pps()
+    data["pps"], data["pps_info"] = baca_pps(bila)
     return data
 
 
@@ -2789,21 +2778,9 @@ def jana_html(data, contoh=None):
         else:
             hujan_html = "<p class='kecil'>Tiada bacaan hujan semasa yang sah. Keadaan hujan tidak dapat ditentukan.</p>"
 
-    # --- PPS
-    pps = data.get("pps")
-    if pps:
-        jm, jk = sum(p["mangsa"] for p in pps), sum(p["keluarga"] for p in pps)
-        baris = "".join(f"<tr><td>{e(p['nama'])}</td><td>{e(p['daerah'])}</td><td class='n'>{p['keluarga']}</td>"
-                        f"<td class='n'>{p['mangsa']}</td></tr>" for p in pps)
-        pps_html = (f"<div class='angka'><div><b>{len(pps)}</b><span>PPS dibuka</span></div><div><b>{jk}</b><span>keluarga</span></div>"
-                    f"<div><b>{jm}</b><span>mangsa</span></div></div><div class='jadual'><table class='stack'><thead><tr>"
-                    "<th>PPS</th><th>Daerah</th><th>Keluarga</th><th>Mangsa</th></tr></thead>"
-                    f"<tbody>{baris}</tbody></table></div>")
-    elif pps == []:
-        pps_html = "<p class='tenang'>Tiada PPS yang dibuka di Selangor.</p>"
-    else:
-        pps_html = ("<p>Senarai PPS belum dapat dipaparkan di laman ini. Sila semak PPS yang dibuka di laman "
-                    "<a href='https://infobencanajkmv2.jkm.gov.my/landing/'>InfoBencana JKM</a>.</p>")
+    # --- PPS: data JKM tidak tersedia bukan 0 PPS; semak masa sumber.
+    from jkm_pps import render as render_jkm
+    pps_html = render_jkm(data.get("pps"), data.get("pps_info"), kini)
 
     # --- stesen mengikut daerah (permintaan Cloud 24 Dis 2026: satukan Semua stesen, Stesen pada paras normal
     # dan Status mengikut daerah). Satu bahagian lipat bagi setiap daerah; daerah terjejas disusun dahulu; semua daerah tertutup sehingga ditekan.
