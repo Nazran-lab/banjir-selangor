@@ -406,6 +406,13 @@ def national_snapshot(now, failed_info, snapshot_path=NATIONAL_SNAPSHOT):
     """
     try:
         raw=json.loads(Path(snapshot_path).read_text(encoding="utf-8"))
+        return national_snapshot_payload(raw,now,failed_info)
+    except (OSError,ValueError,TypeError,AttributeError,KeyError):return None
+
+
+def national_snapshot_payload(raw,now,failed_info):
+    """Validate the same sanitized projection from a trusted in-memory source."""
+    try:
         if not isinstance(raw,dict) or raw.get("schema")!=1 or raw.get("source")!="InfoBencana JKM" or raw.get("scope")!="Malaysia (semua bencana)":return None
         lp=raw.get("landing");tp=raw.get("table")
         if not all(isinstance(q,dict) and q.get("http_status")==200 and re.fullmatch(r"[0-9a-f]{64}",str(q.get("raw_sha256",""))) and isinstance(q.get("raw_bytes"),int) and q["raw_bytes"]>0 for q in (lp,tp)):return None
@@ -427,12 +434,12 @@ def national_snapshot(now, failed_info, snapshot_path=NATIONAL_SNAPSHOT):
     except (OSError,ValueError,TypeError,AttributeError,KeyError):return None
 
 
-def collect_national(fetch,now,log=lambda m:None,snapshot_path=NATIONAL_SNAPSHOT):
+def collect_national(fetch,now,log=lambda m:None,snapshot_path=NATIONAL_SNAPSHOT,fallback_loader=None):
     """One national landing/table pair in existing collection; no per-state loop.
     A reviewed snapshot is fallback only when the direct fetch throws an error.
     """
     def fallback(info):
-        pair=national_snapshot(now,info,snapshot_path)
+        pair=fallback_loader(info) if fallback_loader is not None else national_snapshot(now,info,snapshot_path)
         if pair is not None:
             log("PPS Malaysia: salinan rekod rasmi JKM digunakan; masa sumber asal dikekalkan")
             return pair
