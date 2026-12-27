@@ -199,6 +199,10 @@ Rujukan rasmi GitHub: [fine-grained PAT](https://docs.github.com/en/authenticati
 [ruleset rules](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets),
 [Contents API](https://docs.github.com/en/rest/repos/contents),
 [Actions secrets](https://docs.github.com/en/actions/concepts/security/secrets).
+Pilihan masa depan yang belum disahkan: gateway hosted private dengan MCP
+autentikasi dan server-only runtime secrets. Ia merupakan servis tambahan;
+secure secret transfer serta panggilan unattended AWAN belum dibuktikan.
+Tiada Site/gateway atau perkhidmatan tambahan dicipta atau digunakan.
 Semua ini menerangkan kemampuan GitHub, bukan bukti capability AWAN
 yang tersedia sekarang. **HOLD: belum ada credential/runtime atau repo
 terhad yang dibuktikan, tiada activation atau live dispatch.**
