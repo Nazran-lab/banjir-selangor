@@ -143,6 +143,7 @@ class National(unittest.TestCase):
         self.assertIsNone(i["jumlah_pps"])
         h=jkm.render_national(r,i,NOW)
         self.assertIn("Pahang",h);self.assertIn("Perak",h);self.assertIn("2 PPS tersenarai di 2 negeri",h)
+        self.assertIn("Data setakat 27/12/2026 07:44 MYT",h);self.assertEqual(h.count("27/12/2026 07:44 MYT"),1)
         self.assertIn("bukan jumlah keseluruhan negara",h);self.assertIn("bukan banjir sahaja",h)
         self.assertIn("bukan semestinya sifar PPS",h);self.assertNotIn("Selangor: 0",h)
         self.assertNotIn("PPS Contoh",jkm.render_national(r,i,"2026-12-27T12:00:00+08:00"))
@@ -192,7 +193,7 @@ class NationalFallback(unittest.TestCase):
     def test_timeout_fallback_preserves_source_and_discloses(self):
         r,i=self.fail();self.assertEqual(r[0]["mangsa"],23);self.assertEqual(i["mod_sumber"],"salinan_github")
         self.assertEqual(i["masa_sumber"],"2026-12-27T07:44+08:00");self.assertEqual(i["masa_semakan"],NOW[:16]+"+08:00")
-        h=jkm.render_national(r,i,NOW);self.assertIn("Rekod rasmi JKM (salinan)",h);self.assertNotIn("Capaian langsung gagal",h);self.assertNotIn("bukan bacaan langsung",h);self.assertIn("Setakat 27/12/2026 07:44 MYT",h);self.assertIn("sebab_capaian",i)
+        h=jkm.render_national(r,i,NOW);self.assertIn("Sumber: <a href=",h);self.assertIn("Data setakat",h);self.assertNotIn("salinan",h.casefold());self.assertNotIn("Capaian langsung gagal",h);self.assertNotIn("bukan bacaan langsung",h);self.assertIn("Data setakat 27/12/2026 07:44 MYT",h);self.assertEqual(h.count("27/12/2026 07:44 MYT"),1);self.assertIn("sebab_capaian",i)
         self.assertNotIn("PPS Ujian",jkm.render_national(r,i,"2026-12-27T11:00:00+08:00"))
         r,i=jkm.collect_national(mock.Mock(side_effect=[self.page,TimeoutError()]),NOW,snapshot_path=self.path);self.assertEqual(i["mod_sumber"],"salinan_github")
         newer=page(a="0",b="0",state="",stamp="27 Dec 2026, 07:50 AM")
@@ -216,7 +217,7 @@ class NationalFallback(unittest.TestCase):
         src=pathlib.Path(self.tmp.name)/"genuine.json";out=pathlib.Path(self.tmp.name)/"out";src.write_text(json.dumps(data))
         subprocess.run([sys.executable,"laman_banjir.py","--contoh",str(src),"--keluar",str(out),"--nota-contoh","Ujian dalaman data PPS rasmi"],check=True,capture_output=True)
         h=(out/"index.html").read_text();v=json.loads((out/"data.json").read_text())
-        self.assertIn("35 PPS tersenarai di 4 negeri",h);self.assertIn("Rekod rasmi JKM (salinan)",h);self.assertEqual(v["pps_nasional_info"]["masa_sumber"],"2026-12-27T08:44+08:00")
+        self.assertIn("35 PPS tersenarai di 4 negeri",h);self.assertIn("Sumber: <a href=",h);self.assertIn("Data setakat",h);self.assertNotIn("salinan",h.casefold());self.assertEqual(v["pps_nasional_info"]["masa_sumber"],"2026-12-27T08:44+08:00")
 
 
 class Generation(unittest.TestCase):
@@ -247,7 +248,7 @@ class Generation(unittest.TestCase):
                 self.assertIn("class='pps-state-metrics'",h)
                 self.assertIn("class='pps-stat'",h)
 
-                self.assertIn("Rekod rasmi JKM (salinan)",h)
+                self.assertIn("Sumber: <a href=",h);self.assertIn("Data setakat",h);self.assertNotIn("salinan",h.casefold())
                 self.assertIn("Pahang",h);self.assertEqual(v["pps_nasional"][0]["negeri"],"Pahang")
                 if label in ("legacy","empty"):
                     self.assertIn("Status PPS belum dapat disahkan",h)
