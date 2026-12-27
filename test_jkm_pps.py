@@ -149,7 +149,7 @@ class National(unittest.TestCase):
         self.assertNotIn("0 PPS",jkm.render_national(r,i,NOW))
         r,i=self.parse(self.nrow(),self.nrow("2",state="Perak",sid="8",mangsa=None,keluarga="4"))
         self.assertEqual(i["status"],"separa");self.assertIsNone(i["jumlah_mangsa"])
-        h=jkm.render_national(r,i,NOW);self.assertIn("Tidak tersedia",h);self.assertIn("0 keluarga",h)
+        h=jkm.render_national(r,i,NOW);self.assertIn("Tidak tersedia",h);self.assertIn("<b>0</b><span>Keluarga</span>",h)
         r,i=jkm.parse_national_table({"ppsbuka":[self.nrow()]},jkm.parse_landing(page(),NOW)[0]);self.assertIsNone(r)
     def test_one_pair_and_no_flood_only_fallback(self):
         f=mock.Mock(side_effect=[self.page,{"ppsbuka":[self.nrow()]}]);r,i=jkm.collect_national(f,NOW)
@@ -227,6 +227,15 @@ class Generation(unittest.TestCase):
                 self.assertIn('id="pps"',h)
                 self.assertIn("Selangor – PPS dalam rekod JKM",h)
                 self.assertIn("Malaysia – PPS dalam senarai JKM",h)
+                self.assertIn("#pps>.lebar>p:not(.intro):not(.kecil)",h)
+                self.assertIn("#pps>.lebar>p.kecil {margin:10px 0 24px",h)
+                self.assertIn(".pps-state-metrics {display:grid;grid-template-columns:repeat(3,minmax(0,1fr))",h)
+                self.assertIn("#jkm-nasional details[open]>summary::after",h)
+                self.assertIn("class='pps-snapshot'",h)
+                self.assertIn("class='pps-state-name'",h)
+                self.assertIn("class='pps-state-metrics'",h)
+                self.assertIn("class='pps-stat'",h)
+
                 self.assertIn("Salinan rekod rasmi JKM",h)
                 self.assertIn("Pahang",h);self.assertEqual(v["pps_nasional"][0]["negeri"],"Pahang")
                 if label in ("legacy","empty"):
