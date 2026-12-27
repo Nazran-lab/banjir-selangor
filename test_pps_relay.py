@@ -64,6 +64,50 @@ class Relay(unittest.TestCase):
         pair=relay.validate_envelope(e,after+dt.timedelta(minutes=1))
         self.assertIsNotNone(pair)
         self.assertEqual(jkm.national_list_totals(*pair,after+dt.timedelta(minutes=1)),(len(raw["rows"]),sum(r["keluarga"] for r in raw["rows"]),sum(r["mangsa"] for r in raw["rows"])))
+    def test_exact_captured_1301_to_1415_chronology(self):
+        # Frozen sanitized PR22/PR23 captures, not current runtime snapshots.
+        # Actual source observations/recheck times, not website build times.
+        import hashlib
+        items=json.loads(pathlib.Path(__file__).with_name("test_fixtures_pps_chronology.json").read_text())
+        envelopes=[]
+        for item in items:
+            raw_bytes=item["projection_utf8"].encode("utf-8")
+            self.assertEqual(hashlib.sha256(raw_bytes).hexdigest(),item["captured_projection_sha256"])
+            s=json.loads(raw_bytes);r={k:v for k,v in s["landing"].items() if k!="metadata"}
+            r["retrieved_myt"]=item["verified_recheck_myt"]
+            envelopes.append({"schema":1,"snapshot":s,"snapshot_sha256":relay.digest(s),"landing_recheck":r})
+        first,latest=envelopes
+        self.assertEqual(first["snapshot"]["source_time"],"2026-12-27T13:01+08:00")
+        self.assertEqual(latest["snapshot"]["source_time"],"2026-12-27T14:15+08:00")
+        self.assertEqual(jkm.national_list_totals(*relay.validate_envelope(first,NOW),NOW),(42,812,2561))
+        self.assertEqual(jkm.national_list_totals(*relay.validate_envelope(latest,NOW),NOW),(45,856,2710))
+        self.static.write_text(json.dumps(first["snapshot"]))
+        before=public(first,dt.datetime.fromisoformat("2026-12-27T13:08:00+08:00"))
+        self.assertEqual(relay.writer_decision(latest,first,before,self.static,NOW),"accept")
+        self.write(latest);self.assertTrue(relay.gate(self.path,before,self.static,NOW))
+        rr,i,w=self.receive(previous=before)
+        self.assertEqual(jkm.national_list_totals(rr,i,NOW),(45,856,2710))
+        self.assertEqual(i["masa_sumber"],"2026-12-27T14:15+08:00")
+        published={"dikemas_kini":"2026-12-27T14:19:00+08:00","pps_nasional":rr,"pps_nasional_info":i,relay.WATERMARK:w}
+        self.assertEqual(relay.writer_decision(first,latest,published,self.static,NOW),"hold")
+        self.write(first)
+        self.assertFalse(relay.gate(self.path,published,self.static,NOW))
+        rr,i,w2=self.receive(previous=published)
+        self.assertIsNone(rr);self.assertEqual(w2,w)
+        self.assertEqual(relay.writer_decision(latest,latest,published,self.static,NOW),"noop")
+        # Synthetic mutations of genuine fixture: not source observations.
+        conflict=copy.deepcopy(latest);conflict["snapshot"]["rows"][0]["mangsa"]+=1
+        lm=conflict["snapshot"]["landing"]["metadata"]
+        lm["national_aggregate_text"]=lm["national_aggregate_text"].replace("2,710","2,711")
+        recalc(conflict)
+        self.assertIsNotNone(relay.validate_envelope(conflict,NOW))
+        self.assertEqual(relay.writer_decision(conflict,latest,published,self.static,NOW),"hold")
+        self.write(conflict);self.assertFalse(relay.gate(self.path,published,self.static,NOW))
+        self.assertIsNone(self.receive(previous=published)[0])
+        partial=copy.deepcopy(latest);partial["snapshot"]["rows"][0]["keluarga"]=None;recalc(partial)
+        self.assertIsNone(relay.validate_envelope(partial,NOW))
+        self.assertEqual(relay.writer_decision(partial,latest,published,self.static,NOW),"hold")
+
     def test_failed_network_valid_branch_and_no_duplicate(self):
         f=mock.Mock(side_effect=URLError("network"));rr,i,w=self.receive(f)
         self.assertEqual(f.call_count,1);self.assertEqual(i["mod_sumber"],"relay_github");self.assertEqual(i["masa_sumber"],self.latest["snapshot"]["source_time"])
