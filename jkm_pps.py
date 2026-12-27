@@ -259,21 +259,28 @@ def collect(fetch, now, log=lambda m:None):
         return None,info
 
 
-def national_excludes_selangor(rows,info,now):
-    """Only a complete, reconciled and fresh national list can establish absence
-    from that list. Absence is never an independently confirmed total zero.
+def national_list_totals(rows,info,now):
+    """Render totals only for a complete, reconciled and fresh official list.
+    No changes to the collected data; missing or unreliable values stay unknown.
     """
     if not isinstance(info,dict) or info.get("schema")!=1 or info.get("skop")!="Malaysia (semua bencana)" or info.get("pautan")!=LANDING_NATIONAL or info.get("status")!="semasa" or info.get("senarai_lengkap_disahkan") is not True:
-        return False
+        return None
     if not is_fresh(info.get("masa_sumber"),now) or not isinstance(rows,list) or not rows or info.get("pps_disahkan")!=len(rows) or info.get("rekod_ditolak")!=0 or info.get("duplikat")!=0:
-        return False
+        return None
+    ids=set()
     for r in rows:
         if not isinstance(r,dict) or not positive_id(r.get("idnegeri")) or not public_text(r.get("negeri")) or not positive_id(r.get("id")) or count(r.get("mangsa")) is None or count(r.get("keluarga")) is None:
-            return False
-        if positive_id(r["idnegeri"])=="10" or "selangor" in r["negeri"].casefold():return False
-    return (count(info.get("pps_sumber_nasional"))==len(rows)
-            and count(info.get("mangsa_sumber_nasional"))==sum(count(r["mangsa"]) for r in rows)
-            and count(info.get("keluarga_sumber_nasional"))==sum(count(r["keluarga"]) for r in rows))
+            return None
+        ids.add(positive_id(r["id"]))
+    totals=(len(rows),sum(count(r["keluarga"]) for r in rows),sum(count(r["mangsa"]) for r in rows))
+    if len(ids)!=len(rows) or totals!=(count(info.get("pps_sumber_nasional")),count(info.get("keluarga_sumber_nasional")),count(info.get("mangsa_sumber_nasional"))):return None
+    return totals
+
+
+def national_excludes_selangor(rows,info,now):
+    """Absence from a reconciled list is not an independently confirmed zero."""
+    if national_list_totals(rows,info,now) is None:return False
+    return not any(positive_id(r["idnegeri"])=="10" or "selangor" in r["negeri"].casefold() for r in rows)
 
 
 def render(rows,info,now,national_rows=None,national_info=None):
@@ -480,7 +487,14 @@ def render_national(rows,info,now):
             lines.append("<tr>"+"".join(f"<td data-l='{e(c)}'>{e(v)}</td>" for c,v in zip(labels,vals))+"</tr>")
         table="<div class='jadual'><table class='stack'><thead><tr>"+"".join(f"<th scope='col'>{e(c)}</th>" for c in labels)+"</tr></thead><tbody>"+"".join(lines)+"</tbody></table></div>"
         cards.append(f"<details><summary>{summary}</summary>{table}</details>")
-    notice=f"<p class='pps-overview'><strong>{len(rows)} PPS tersenarai di {len(groups)} negeri</strong><span>Dalam respons sumber; bukan jumlah keseluruhan negara.</span></p>"
+    totals=national_list_totals(rows,meta,now)
+    if totals is not None:
+        metrics=zip(totals,("PPS tersenarai","Keluarga","Mangsa"))
+        notice=(f"<div class='pps-national-overview' role='group' aria-label='Jumlah dalam senarai JKM'><h4>Jumlah keseluruhan dalam senarai JKM</h4><p>{len(groups)} negeri tersenarai; jumlah berdasarkan rekod JKM.</p>"
+                 +"<div class='pps-state-metrics pps-total-grid'>"
+                 +"".join(f"<span class='pps-stat'><b>{e(n(v))}</b><span>{e(label)}</span></span>" for v,label in metrics)+"</div></div>")
+    else:
+        notice=f"<p class='pps-overview'><strong>{len(rows)} PPS tersenarai di {len(groups)} negeri</strong><span>Dalam respons sumber; bukan jumlah keseluruhan negara.</span></p>"
     # Public provenance is the actual source and its observation time for both
     # direct and reviewed-record data. Never label archived observations live.
     notice=f"<p class='pps-snapshot'><strong>{source_line}</strong></p>"+notice
