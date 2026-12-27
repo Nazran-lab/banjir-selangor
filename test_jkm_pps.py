@@ -55,7 +55,7 @@ class Table(unittest.TestCase):
         rows,info=self.parse()
         self.assertIsNone(rows);self.assertEqual(info["status"],"tiada_data")
         self.assertEqual((info["jumlah_pps"],info["jumlah_keluarga"],info["jumlah_mangsa"]),(None,None,None))
-        self.assertIn("Status PPS belum dapat disahkan",jkm.render(rows,info,NOW))
+        self.assertIn("Data belum tersedia",jkm.render(rows,info,NOW))
         self.assertNotIn("merekodkan 0 PPS",jkm.render(rows,info,NOW))
         for bad in ([],{},{"points":[]},None,{"ppsbuka":"none"}):
             r,i=jkm.parse_table(bad,self.info)
@@ -89,27 +89,27 @@ class Table(unittest.TestCase):
     def test_legacy_empty_zero_cannot_be_republished(self):
         legacy=dict(self.info,status="disahkan_kosong",jumlah_pps=0,jumlah_keluarga=0,jumlah_mangsa=0)
         h=jkm.render([],legacy,NOW)
-        self.assertIn("Status PPS belum dapat disahkan",h)
+        self.assertIn("Data belum tersedia",h)
         self.assertNotIn("merekodkan 0 PPS",h)
     def test_public_text_does_not_reveal_internal_failure(self):
         reason="JKM_INTERNAL_TEST_ERROR URLError"
         info=dict(self.info,status="tiada_data",sebab=reason)
         h=jkm.render(None,info,NOW)
         self.assertNotIn(reason,h);self.assertEqual(info["sebab"],reason)
-        self.assertIn("tidak tersedia",h);self.assertIn("bukan bermaksud 0 PPS",h)
+        self.assertIn("Data belum tersedia",h);self.assertNotIn("0 PPS",h);self.assertNotIn("tiada bencana",h);self.assertNotIn("Status PPS belum dapat disahkan",h)
         r,i=self.parse(row(mangsa=None));i["sebab"]=reason
         self.assertNotIn(reason,jkm.render(r,i,NOW));self.assertIn("Rekod separa",jkm.render(r,i,NOW))
         r,i=jkm.parse_national_table({"ppsbuka":[]},jkm.parse_landing(page(a="0",state=""),NOW,nasional=True)[0]);i["sebab"]=reason
         self.assertNotIn(reason,jkm.render_national(r,i,NOW));self.assertIn("belum tersedia",jkm.render_national(r,i,NOW))
 
     def test_html_no_data_legacy_and_expired_unsafe(self):
-        self.assertIn("belum dapat disahkan",jkm.render([],None,NOW))
+        self.assertIn("Data belum tersedia",jkm.render([],None,NOW))
         self.assertNotIn("merekodkan 0 PPS",jkm.render([],None,NOW))
         r,i=self.parse(row())
         self.assertIn("PPS Ujian",jkm.render(r,i,NOW))
         self.assertIn("jkm-bacaan",jkm.render(r,i,NOW))
         h=jkm.render(r,i,"2026-12-27T12:30:00+08:00")
-        self.assertNotIn("PPS Ujian",h);self.assertIn("belum dapat disahkan",h)
+        self.assertNotIn("PPS Ujian",h);self.assertIn("Data belum tersedia",h)
 
 
 class Collector(unittest.TestCase):
@@ -251,7 +251,7 @@ class Generation(unittest.TestCase):
                 self.assertIn("Sumber: <a href=",h);self.assertIn("Data setakat",h);self.assertNotIn("salinan",h.casefold())
                 self.assertIn("Pahang",h);self.assertEqual(v["pps_nasional"][0]["negeri"],"Pahang")
                 if label in ("legacy","empty"):
-                    self.assertIn("Status PPS belum dapat disahkan",h)
+                    self.assertIn("Data belum tersedia",h)
                     self.assertNotIn("Tiada PPS yang dibuka di Selangor.",h)
                     self.assertNotIn("merekodkan 0 PPS",h)
                     if label=="empty":
