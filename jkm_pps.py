@@ -23,6 +23,9 @@ NATIONAL_SNAPSHOT = Path(__file__).with_name("jkm_national_snapshot.json")
 MAX_HOURS = 3  # konservatif untuk paparan maklumat JKM; bukan ambang/piawaian amaran rasmi.
 DIGITS = re.compile(r"[0-9]+")
 DATE_RE = re.compile(r"Dikemaskini\s+pada\s*(\{?Tiada\s+Data\s+Kemaskini\}?|[0-9]{1,2}\s+[A-Za-z]{3}\s+[0-9]{4},\s*[0-9]{1,2}:[0-9]{2}\s*(?:AM|PM))", re.I)
+# Observed official national summary container (27 Dec 2026); no generic zero inference.
+AGGREGATE_RE=re.compile(r"Dikemaskini\s+pada\s*([0-9]{1,2}\s+[A-Za-z]{3}\s+[0-9]{4},\s*[0-9]{1,2}:[0-9]{2}\s*(?:AM|PM))\s+PPS\s+Buka\s+([0-9,]+)\s+Mangsa\s+([0-9,]+)\s+Keluarga\s+([0-9,]+)(?=\s|$)",re.I)
+
 
 
 class Landing(HTMLParser):
@@ -87,10 +90,10 @@ def parse_landing(page, now, nasional=False):
         p.feed(page);p.close()
     except (TypeError,ValueError):
         return info,None
-    return parse_landing_metadata(p.tables,DATE_RE.findall(" ".join(p.text)),now,nasional)
+    return parse_landing_metadata(p.tables,DATE_RE.findall(" ".join(p.text)),now,nasional,aggregate_text=" ".join(p.text))
 
 
-def parse_landing_metadata(tables,stamps,now,nasional=False):
+def parse_landing_metadata(tables,stamps,now,nasional=False,aggregate_text=None):
     """Same official scope/season/time validation for HTML and source projection."""
     info=base_info(now)
     if nasional:info.update(pautan=LANDING_NATIONAL,skop="Malaysia (semua bencana)")
@@ -124,6 +127,15 @@ def parse_landing_metadata(tables,stamps,now,nasional=False):
         info["sebab"]="Musim JKM belum dapat disahkan"
         return info,None
     info.update(musim_utama=str(int(main)),musim_negeri=None if nasional else str(int(state)),sebab=None)
+    if nasional and isinstance(aggregate_text,str):
+        match=AGGREGATE_RE.findall(aggregate_text)
+        if len(match)==1:
+            av=match[0]
+            try:at=dt.datetime.strptime(" ".join(av[0].split()),"%d %b %Y, %I:%M %p").replace(tzinfo=MYT)
+            except ValueError:at=None
+            totals=[count(v) for v in av[1:]]
+            if at==stamp and all(v is not None for v in totals):
+                info.update(pps_sumber_nasional=totals[0],mangsa_sumber_nasional=totals[1],keluarga_sumber_nasional=totals[2])
     url=TABLE+"?"+urlencode({"a":a["data-bs-a"],"b":a["data-bs-b"],"seasonmain_id":main,"seasonnegeri_id":state})
     return info,url
 
@@ -247,7 +259,24 @@ def collect(fetch, now, log=lambda m:None):
         return None,info
 
 
-def render(rows,info,now):
+def national_excludes_selangor(rows,info,now):
+    """Only a complete, reconciled and fresh national list can establish absence
+    from that list. Absence is never an independently confirmed total zero.
+    """
+    if not isinstance(info,dict) or info.get("schema")!=1 or info.get("skop")!="Malaysia (semua bencana)" or info.get("pautan")!=LANDING_NATIONAL or info.get("status")!="semasa" or info.get("senarai_lengkap_disahkan") is not True:
+        return False
+    if not is_fresh(info.get("masa_sumber"),now) or not isinstance(rows,list) or not rows or info.get("pps_disahkan")!=len(rows) or info.get("rekod_ditolak")!=0 or info.get("duplikat")!=0:
+        return False
+    for r in rows:
+        if not isinstance(r,dict) or not positive_id(r.get("idnegeri")) or not public_text(r.get("negeri")) or not positive_id(r.get("id")) or count(r.get("mangsa")) is None or count(r.get("keluarga")) is None:
+            return False
+        if positive_id(r["idnegeri"])=="10" or "selangor" in r["negeri"].casefold():return False
+    return (count(info.get("pps_sumber_nasional"))==len(rows)
+            and count(info.get("mangsa_sumber_nasional"))==sum(count(r["mangsa"]) for r in rows)
+            and count(info.get("keluarga_sumber_nasional"))==sum(count(r["keluarga"]) for r in rows))
+
+
+def render(rows,info,now,national_rows=None,national_info=None):
     """Only display identified active PPS numbers when provenance is present and fresh."""
     e=lambda x:html.escape(str(x),quote=True)
     meta=info if isinstance(info,dict) and info.get("schema")==1 else base_info(now)
@@ -270,6 +299,15 @@ def render(rows,info,now):
           f"Had paparan: {MAX_HOURS} jam dari masa sumber (bukan piawaian rasmi JKM).</p>")
     state=meta.get("status")
     if not is_fresh(source,now) or state not in ("semasa","separa"):
+        # State source has precedence. When unavailable, use only a reconciled
+        # national list to describe what is (not) listed, never a confirmed zero.
+        check=as_time(national_info.get("masa_semakan")) if isinstance(national_info,dict) else None
+        when=check if check and as_time(now) and check>as_time(now) else now
+        if national_excludes_selangor(national_rows,national_info,when):
+            source=national_info["masa_sumber"]
+            stamp=as_time(source).strftime("%d/%m/%Y %H:%M MYT")
+            foot=f"<p class='kecil'>Sumber: <a href='{e(LANDING_NATIONAL)}'>JKM – senarai Malaysia</a> | Data setakat {e(stamp)}.</p>"
+            return guard("<p><strong>Tiada PPS Selangor tersenarai.</strong></p>")+foot
         return ("<p><strong>Data belum tersedia.</strong></p>"+foot)
     if not isinstance(rows,list) or not rows:
         return "<p><strong>Data belum tersedia.</strong></p>"+foot
@@ -347,6 +385,10 @@ def parse_national_table(raw, meta):
     # These are sums of returned verified entries only, never national totals.
     info["status"]="separa" if bad or any(r[f] is None for r in values for f in ("mangsa","keluarga")) else "semasa"
     info["sebab"]="Sebahagian identiti atau angka PPS tidak dapat disahkan" if info["status"]=="separa" else None
+    info["senarai_lengkap_disahkan"]=(info["status"]=="semasa" and not bad and not dups
+        and count(info.get("pps_sumber_nasional"))==len(values)
+        and count(info.get("mangsa_sumber_nasional"))==sum(r["mangsa"] for r in values)
+        and count(info.get("keluarga_sumber_nasional"))==sum(r["keluarga"] for r in values))
     return values,info
 
 
@@ -364,10 +406,11 @@ def national_snapshot(now, failed_info, snapshot_path=NATIONAL_SNAPSHOT):
         observed=as_time(raw.get("retrieved_myt"));now_t=as_time(now);landing_at=as_time(lp.get("retrieved_myt"));table_at=as_time(tp.get("retrieved_myt"))
         if not observed or not now_t or not landing_at or not table_at or not landing_at<=table_at==observed<=now_t or now_t-observed>dt.timedelta(hours=MAX_HOURS):return None
         lm=lp.get("metadata",{})
-        info,url=parse_landing_metadata(lm.get("overviewPPS"),lm.get("source_update_strings"),now,nasional=True)
+        info,url=parse_landing_metadata(lm.get("overviewPPS"),lm.get("source_update_strings"),now,nasional=True,aggregate_text=lm.get("national_aggregate_text"))
         if not url or tp.get("url")!=url or tp.get("final_url")!=url or raw.get("source_time")!=info.get("masa_sumber") or not is_fresh(info.get("masa_sumber"),landing_at):return None
         # A fresh, direct landing with different time/season is not compatible.
         if failed_info.get("masa_sumber") and any(failed_info.get(k)!=info.get(k) for k in ("masa_sumber","musim_utama","musim_negeri")):return None
+        if any(failed_info.get(k) is not None and failed_info.get(k)!=info.get(k) for k in ("pps_sumber_nasional","mangsa_sumber_nasional","keluarga_sumber_nasional")):return None
         projected=raw.get("rows");allowed={"id","idnegeri","negeri","daerah","nama","mukim","buka","seasonmain_id","season_id","mangsa","keluarga"}
         if not isinstance(projected,list) or not projected or len(projected)!=count(tp.get("raw_count")) or not all(isinstance(r,dict) and set(r)==allowed for r in projected):return None
         rows,info=parse_national_table({"ppsbuka":projected},info)
