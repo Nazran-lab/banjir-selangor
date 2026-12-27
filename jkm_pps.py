@@ -261,7 +261,7 @@ def render(rows,info,now):
     def guard(content):
         # Static pages can remain open or cached after build; no network request.
         return (f"<div id='jkm-bacaan' data-masa='{e(source)}'>{content}</div>"
-                "<p id='jkm-lapuk' hidden role='status'><strong>Tiada rekod PPS semasa untuk dipaparkan.</strong> Semak sumber rasmi JKM.</p>"
+                "<p id='jkm-lapuk' hidden role='status'><strong>Data belum tersedia.</strong></p>"
                 "<script>(()=>{const x=document.getElementById('jkm-bacaan'),y=document.getElementById('jkm-lapuk');"
                 "if(!x||!y)return;const f=()=>{const a=Date.now()-Date.parse(x.dataset.masa);const lapuk=!Number.isFinite(a)||a<0||a>10800000;x.hidden=lapuk;y.hidden=!lapuk};f();setInterval(f,60000)})()</script>")
     stamp=(as_time(source).strftime("%d/%m/%Y %H:%M MYT") if as_time(source) else "tidak tersedia")
@@ -270,11 +270,11 @@ def render(rows,info,now):
           f"Had paparan: {MAX_HOURS} jam dari masa sumber (bukan piawaian rasmi JKM).</p>")
     state=meta.get("status")
     if not is_fresh(source,now) or state not in ("semasa","separa"):
-        return ("<p><strong>Status PPS belum dapat disahkan.</strong> Jumlah PPS, keluarga dan mangsa tidak tersedia; bukan bermaksud 0 PPS atau tiada bencana.</p>"+foot)
+        return ("<p><strong>Data belum tersedia.</strong></p>"+foot)
     if not isinstance(rows,list) or not rows:
-        return "<p>Senarai PPS belum dapat disahkan. Tiada jumlah dipaparkan.</p>"+foot
+        return "<p><strong>Data belum tersedia.</strong></p>"+foot
     if not all(isinstance(r,dict) and r.get('nama') and r.get('daerah') for r in rows):
-        return "<p>Jumlah PPS belum tersedia dalam rekod sumber.</p>"+foot
+        return "<p><strong>Data belum tersedia.</strong></p>"+foot
     def number(v):
         n=count(v)
         return f"{n:,}" if n is not None else "Tidak tersedia"
@@ -414,11 +414,11 @@ def render_national(rows,info,now):
     foot=f"<p class='kecil'>{source_line}. {qualifier}</p>"
     heading="<h3>Malaysia – PPS dalam senarai JKM</h3>"
     if not is_fresh(source,now) or meta.get("status") not in ("semasa","separa") or not isinstance(rows,list) or not rows:
-        return heading+"<p><strong>Jumlah PPS Malaysia belum tersedia dalam rekod sumber.</strong></p>"+foot
+        return heading+"<p><strong>Data belum tersedia.</strong></p>"+foot
     groups={}
     for r in rows:
         if not isinstance(r,dict) or not all(r.get(k) for k in ("idnegeri","negeri","daerah","nama")):
-            return heading+"<p>Jumlah PPS Malaysia belum tersedia dalam rekod sumber.</p>"+foot
+            return heading+"<p><strong>Data belum tersedia.</strong></p>"+foot
         groups.setdefault((r["idnegeri"],r["negeri"].casefold()),[]).append(r)
     def n(v):return f"{v:,}" if v is not None else "Tidak tersedia"
     def total(rs,f):
@@ -444,6 +444,6 @@ def render_national(rows,info,now):
     foot=f"<p class='kecil'>{qualifier}</p>"
     if meta.get("status")=="separa":notice+="<p>Rekod separa; angka yang tidak tersedia bukan sifar.</p>"
     content=notice+"".join(cards)
-    guard=(f"<div id='jkm-nasional' data-masa='{e(source)}'>{content}</div><p id='jkm-nasional-lapuk' hidden role='status'>Tiada rekod PPS Malaysia semasa untuk dipaparkan. Semak sumber rasmi JKM.</p>"
+    guard=(f"<div id='jkm-nasional' data-masa='{e(source)}'>{content}</div><p id='jkm-nasional-lapuk' hidden role='status'>Data belum tersedia.</p>"
            "<script>(()=>{const x=document.getElementById('jkm-nasional'),y=document.getElementById('jkm-nasional-lapuk');if(!x||!y)return;const f=()=>{const a=Date.now()-Date.parse(x.dataset.masa);const lapuk=!Number.isFinite(a)||a<0||a>10800000;x.hidden=lapuk;y.hidden=!lapuk};f();setInterval(f,60000)})()</script>")
     return heading+guard+foot
