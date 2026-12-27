@@ -3254,6 +3254,35 @@ ol.hujan b {{font-variant-numeric:tabular-nums;font-size:15px}}
 .pps-stat {{display:block;min-width:0;padding:8px 10px;border:1px solid var(--sempadan);border-radius:6px;background:var(--permukaan);overflow-wrap:anywhere}}
 .pps-stat b {{display:block;font-size:clamp(15px,2.1vw,20px);line-height:1.25;font-variant-numeric:tabular-nums}}
 .pps-stat>span {{display:block;font-size:13px;font-weight:400;line-height:1.35;margin-top:3px}}
+/* PPS editorial hierarchy: one overview, readable state disclosures, no box-in-box decoration.
+   Reference: ONS dashboard/typography guidance, GOV.UK summary list, USWDS cards. */
+#jkm-nasional .pps-snapshot {{background:none;border:0;padding:0 2px;margin:0 0 12px;font-size:14px;line-height:1.5;color:var(--lembut)}}
+#jkm-nasional .pps-snapshot strong {{font-weight:600}}
+#jkm-bacaan>p {{padding:14px 16px;margin:12px 0;border:1px solid var(--sempadan);border-left:4px solid var(--biru);border-radius:8px;background:var(--permukaan)}}
+#jkm-nasional .pps-national-overview {{padding:clamp(16px,2.4vw,28px);margin:0 0 22px;border:1px solid var(--sempadan);border-top:4px solid var(--biru);border-radius:10px;background:var(--permukaan)}}
+.pps-national-overview h4 {{margin:0 0 3px;font-size:clamp(19px,2vw,24px);line-height:1.3}}
+.pps-national-overview p {{margin:0 0 16px;font-size:14px;color:var(--lembut);line-height:1.4}}
+#jkm-nasional .pps-total-grid {{max-width:none;margin:0;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}}
+#jkm-nasional .pps-total-grid .pps-stat {{padding:8px 0;border:0;border-radius:0;border-bottom:3px solid var(--sempadan);background:none}}
+#jkm-nasional .pps-total-grid .pps-stat b {{font-size:clamp(24px,4vw,42px);line-height:1.12}}
+#jkm-nasional .pps-total-grid .pps-stat>span {{font-size:clamp(13px,1.6vw,16px);font-weight:600}}
+#jkm-nasional details {{box-shadow:none;margin-bottom:9px}}
+#jkm-nasional details>summary {{display:grid;grid-template-columns:minmax(130px,.8fr) minmax(0,2fr);gap:12px;align-items:center;padding:15px 38px 15px 16px}}
+#jkm-nasional details>summary::after {{top:50%;transform:translateY(-65%) rotate(45deg)}}
+#jkm-nasional details[open]>summary::after {{transform:translateY(-25%) rotate(-135deg)}}
+#jkm-nasional details .pps-state-name {{margin:0;font-size:18px;overflow-wrap:anywhere}}
+#jkm-nasional details .pps-state-metrics {{max-width:none;gap:12px}}
+#jkm-nasional details .pps-stat {{padding:2px 0 2px 12px;border:0;border-left:1px solid var(--sempadan);border-radius:0;background:none}}
+#jkm-nasional details .pps-stat b {{font-size:clamp(17px,2vw,22px)}}
+#jkm-nasional details .pps-stat>span {{font-size:13px}}
+@media(max-width:600px) {{
+ #jkm-nasional details>summary {{grid-template-columns:minmax(0,1fr);gap:6px;padding:14px 34px 14px 12px}}
+ #jkm-nasional details>summary::after {{top:20px;transform:rotate(45deg)}}
+ #jkm-nasional details[open]>summary::after {{transform:rotate(-135deg)}}
+ #jkm-nasional details .pps-state-metrics {{gap:7px}}
+ #jkm-nasional details .pps-stat {{padding:2px 0 2px 7px}}
+ #jkm-nasional .pps-total-grid {{gap:8px}}
+}}
 @media(max-width:360px) {{
  #jkm-nasional details>summary {{padding:12px 30px 12px 12px}}
  #jkm-nasional details>summary::after {{right:10px;top:18px}}
