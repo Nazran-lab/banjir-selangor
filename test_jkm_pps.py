@@ -51,11 +51,12 @@ class Table(unittest.TestCase):
         self.info,_=jkm.parse_landing(page(),NOW)
     def parse(self,*rows):
         return jkm.parse_table({"ppsbuka":list(rows)},self.info)
-    def test_confirmed_zero_only_explicit_valid_shape(self):
+    def test_empty_table_is_unknown_even_with_fresh_metadata(self):
         rows,info=self.parse()
-        self.assertEqual(rows,[]);self.assertEqual(info["status"],"disahkan_kosong")
-        self.assertEqual((info["jumlah_pps"],info["jumlah_keluarga"],info["jumlah_mangsa"]),(0,0,0))
-        self.assertIn("0 PPS",jkm.render(rows,info,NOW))
+        self.assertIsNone(rows);self.assertEqual(info["status"],"tiada_data")
+        self.assertEqual((info["jumlah_pps"],info["jumlah_keluarga"],info["jumlah_mangsa"]),(None,None,None))
+        self.assertIn("Status PPS belum dapat disahkan",jkm.render(rows,info,NOW))
+        self.assertNotIn("merekodkan 0 PPS",jkm.render(rows,info,NOW))
         for bad in ([],{},{"points":[]},None,{"ppsbuka":"none"}):
             r,i=jkm.parse_table(bad,self.info)
             self.assertIsNone(r);self.assertIsNone(i["jumlah_pps"])
@@ -85,6 +86,11 @@ class Table(unittest.TestCase):
         self.assertIsNone(r);self.assertIsNone(i["jumlah_pps"])
         for v in (None,"",True,-2,"-1","N/A","1.5",float("nan")):self.assertIsNone(jkm.count(v))
         self.assertEqual(jkm.count("1,234"),1234)
+    def test_legacy_empty_zero_cannot_be_republished(self):
+        legacy=dict(self.info,status="disahkan_kosong",jumlah_pps=0,jumlah_keluarga=0,jumlah_mangsa=0)
+        h=jkm.render([],legacy,NOW)
+        self.assertIn("Status PPS belum dapat disahkan",h)
+        self.assertNotIn("merekodkan 0 PPS",h)
     def test_html_no_data_legacy_and_expired_unsafe(self):
         self.assertIn("belum dapat disahkan",jkm.render([],None,NOW))
         self.assertNotIn("merekodkan 0 PPS",jkm.render([],None,NOW))
@@ -108,23 +114,74 @@ class Collector(unittest.TestCase):
             r,i=jkm.collect(f,NOW);self.assertIsNone(r);self.assertIsNone(i["jumlah_pps"])
 
 
+class National(unittest.TestCase):
+    def setUp(self):
+        self.page=page(a="0",b="0",state="")
+        self.meta,self.url=jkm.parse_landing(self.page,NOW,nasional=True)
+    def nrow(self,id="1",name="PPS Contoh",state="Pahang",sid="6",**over):
+        return row(id,name,negeri=state,idnegeri=sid,seasonmain_id=sid,season_id="1481",**over)
+    def parse(self,*rows):return jkm.parse_national_table({"ppsbuka":list(rows)},self.meta)
+    def test_live_source_shape_and_scope(self):
+        self.assertIn("a=0&b=0&seasonmain_id=221&seasonnegeri_id=",self.url)
+        self.assertEqual(self.meta["musim_negeri"],None)
+        for invalid in (page(a="10",state=""),page(a="0",b="1",state=""),page(a="0",state="baru"),page(a="0",state="123"),page(a="0",state="",stamp="{Tiada Data Kemaskini}")):
+            self.assertIsNone(jkm.parse_landing(invalid,NOW,nasional=True)[1])
+        # Observed source rows use own season keys, not landing's 221.
+        r,i=self.parse(self.nrow(),self.nrow("9",state="Perak",sid="8",mangsa="3",keluarga="1"))
+        self.assertEqual(len(r),2);self.assertEqual(i["status"],"semasa")
+        self.assertIsNone(i["jumlah_pps"])
+        h=jkm.render_national(r,i,NOW)
+        self.assertIn("Pahang",h);self.assertIn("Perak",h);self.assertIn("2 PPS tersenarai di 2 negeri",h)
+        self.assertIn("bukan jumlah keseluruhan negara",h);self.assertIn("bukan banjir sahaja",h)
+        self.assertIn("bukan semestinya sifar PPS",h);self.assertNotIn("Selangor: 0",h)
+        self.assertNotIn("PPS Contoh",jkm.render_national(r,i,"2026-12-27T12:00:00+08:00"))
+    def test_missing_and_conflicting_state_season_and_duplicate_id(self):
+        good=self.nrow()
+        for bad in (dict(good,negeri=None),dict(good,idnegeri=None),dict(good,season_id=""),dict(good,seasonmain_id="0"),dict(good,id=None)):
+            r,i=self.parse(bad);self.assertIsNone(r);self.assertEqual(i["rekod_ditolak"],1)
+        r,i=self.parse(good,dict(good,id="2",negeri="Perak"));self.assertIsNone(r)
+        r,i=self.parse(good,dict(good,id="3",idnegeri="8"));self.assertIsNone(r)
+        r,i=self.parse(good,dict(good,negeri="Perak",idnegeri="8"));self.assertIsNone(r)
+        r,i=self.parse(good,dict(good));self.assertEqual(len(r),1);self.assertEqual(i["duplikat"],1)
+        r,i=self.parse(good,dict(good,id="99"));self.assertIsNone(r)
+    def test_unknown_and_zero_never_absent_state_or_totals(self):
+        r,i=self.parse();self.assertIsNone(r);self.assertIsNone(i["jumlah_pps"])
+        self.assertNotIn("0 PPS",jkm.render_national(r,i,NOW))
+        r,i=self.parse(self.nrow(),self.nrow("2",state="Perak",sid="8",mangsa=None,keluarga="4"))
+        self.assertEqual(i["status"],"separa");self.assertIsNone(i["jumlah_mangsa"])
+        h=jkm.render_national(r,i,NOW);self.assertIn("Tidak tersedia",h);self.assertIn("0 keluarga",h)
+        r,i=jkm.parse_national_table({"ppsbuka":[self.nrow()]},jkm.parse_landing(page(),NOW)[0]);self.assertIsNone(r)
+    def test_one_pair_and_no_flood_only_fallback(self):
+        f=mock.Mock(side_effect=[self.page,{"ppsbuka":[self.nrow()]}]);r,i=jkm.collect_national(f,NOW)
+        self.assertEqual(len(r),1);self.assertEqual(f.call_count,2);self.assertIn("a=0&b=0",f.call_args_list[1].args[0])
+        f=mock.Mock(return_value=page(a="0",b="1",state=""));r,i=jkm.collect_national(f,NOW);self.assertIsNone(r);self.assertEqual(f.call_count,1)
+
+
 class Generation(unittest.TestCase):
     def test_real_entrypoint_old_data_and_active_fixture(self):
         import test_paparan as p
         d=p.data(p.stesen("Alfa"));d["dikemas_kini"]=NOW
         info,_=jkm.parse_landing(page(),NOW)
         r,info=jkm.parse_table({"ppsbuka":[row(mangsa="10",keluarga="3")]},info)
+        national_meta,_=jkm.parse_landing(page(a="0",b="0",state=""),NOW,nasional=True)
+        national_rows,national_meta=jkm.parse_national_table({"ppsbuka":[row(negeri="Pahang",idnegeri="6",seasonmain_id="6",season_id="1481",mangsa="10")]},national_meta)
         with tempfile.TemporaryDirectory() as td:
             root=pathlib.Path(td)
-            for label,values in [("legacy",{"pps":[]}),("active",{"pps":r,"pps_info":info})]:
+            for label,values in [("legacy",{"pps":[]}),("empty",dict(zip(("pps","pps_info"),jkm.parse_table({"ppsbuka":[]},jkm.parse_landing(page(),NOW)[0])))),("active",{"pps":r,"pps_info":info})]:
                 src=root/(label+".json");out=root/label
-                src.write_text(json.dumps(d|values))
+                src.write_text(json.dumps(d|values|{"pps_nasional":national_rows,"pps_nasional_info":national_meta}))
                 subprocess.run([sys.executable,"laman_banjir.py","--contoh",str(src),"--keluar",str(out),"--nota-contoh","DATA REKAAN UJIAN"],check=True,capture_output=True)
                 h=(out/"index.html").read_text();v=json.loads((out/"data.json").read_text())
                 self.assertIn('id="pps"',h)
-                if label=="legacy":
+                self.assertIn("Selangor – PPS dalam rekod JKM",h)
+                self.assertIn("Malaysia – PPS dalam senarai JKM",h)
+                self.assertIn("Pahang",h);self.assertEqual(v["pps_nasional"][0]["negeri"],"Pahang")
+                if label in ("legacy","empty"):
                     self.assertIn("Status PPS belum dapat disahkan",h)
                     self.assertNotIn("Tiada PPS yang dibuka di Selangor.",h)
+                    self.assertNotIn("merekodkan 0 PPS",h)
+                    if label=="empty":
+                        self.assertIsNone(v["pps"]);self.assertIsNone(v["pps_info"]["jumlah_pps"])
                 else:
                     self.assertIn("PPS Ujian",h);self.assertIn("10",h)
                     self.assertEqual(v["pps_info"]["jumlah_mangsa"],10)
