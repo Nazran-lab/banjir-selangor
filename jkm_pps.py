@@ -8,7 +8,10 @@ import html
 from html.parser import HTMLParser
 import math
 import re
+import json
+from pathlib import Path
 from urllib.parse import urlencode
+from urllib.error import URLError
 
 HOST = "infobencanajkmv2.jkm.gov.my"
 BASE = "https://" + HOST
@@ -16,6 +19,7 @@ LANDING = BASE + "/landing/index.php?a=10&b=0"
 LANDING_NATIONAL = BASE + "/landing/index.php?a=0&b=0"
 TABLE = BASE + "/api/data-dashboard-table-pps.php"
 MYT = dt.timezone(dt.timedelta(hours=8))
+NATIONAL_SNAPSHOT = Path(__file__).with_name("jkm_national_snapshot.json")
 MAX_HOURS = 3  # konservatif untuk paparan maklumat JKM; bukan ambang/piawaian amaran rasmi.
 DIGITS = re.compile(r"[0-9]+")
 DATE_RE = re.compile(r"Dikemaskini\s+pada\s*(\{?Tiada\s+Data\s+Kemaskini\}?|[0-9]{1,2}\s+[A-Za-z]{3}\s+[0-9]{4},\s*[0-9]{1,2}:[0-9]{2}\s*(?:AM|PM))", re.I)
@@ -83,15 +87,21 @@ def parse_landing(page, now, nasional=False):
         p.feed(page);p.close()
     except (TypeError,ValueError):
         return info,None
-    if len(p.tables)!=1:
+    return parse_landing_metadata(p.tables,DATE_RE.findall(" ".join(p.text)),now,nasional)
+
+
+def parse_landing_metadata(tables,stamps,now,nasional=False):
+    """Same official scope/season/time validation for HTML and source projection."""
+    info=base_info(now)
+    if nasional:info.update(pautan=LANDING_NATIONAL,skop="Malaysia (semua bencana)")
+    if not isinstance(tables,list) or len(tables)!=1 or not isinstance(tables[0],dict) or tables[0].get("id")!="overviewPPS":
         info["sebab"]="Skema jadual JKM tidak dapat disahkan"
         return info,None
-    a=p.tables[0]
+    a=tables[0]
     if a.get("data-bs-a")!=("0" if nasional else "10") or a.get("data-bs-b") not in (("0",) if nasional else ("","0")):
         info["sebab"]="Skop negeri / semua bencana tidak dapat disahkan"
         return info,None
-    stamps=DATE_RE.findall(" ".join(p.text))
-    if not stamps or any("tiada" in s.casefold() for s in stamps):
+    if not isinstance(stamps,list) or not stamps or any(not isinstance(t,str) or "tiada" in t.casefold() for t in stamps):
         info["sebab"]="JKM memaparkan Tiada Data Kemaskini atau masa tidak tersedia"
         return info,None
     parsed=set()
@@ -342,20 +352,56 @@ def parse_national_table(raw, meta):
     return values,info
 
 
-def collect_national(fetch,now,log=lambda m:None):
-    """One national landing/table pair in existing collection; no per-state loop."""
+def national_snapshot(now, failed_info, snapshot_path=NATIONAL_SNAPSHOT):
+    """Only a repository-reviewed projection of a genuine official national query.
+    Original source time and scope remain unchanged. Never refresh the timestamp.
+    No snapshot on explicit contradictory/invalid data; caller must have a fetch error.
+    """
+    try:
+        raw=json.loads(Path(snapshot_path).read_text(encoding="utf-8"))
+        if not isinstance(raw,dict) or raw.get("schema")!=1 or raw.get("source")!="InfoBencana JKM" or raw.get("scope")!="Malaysia (semua bencana)":return None
+        lp=raw.get("landing");tp=raw.get("table")
+        if not all(isinstance(q,dict) and q.get("http_status")==200 and re.fullmatch(r"[0-9a-f]{64}",str(q.get("raw_sha256",""))) and isinstance(q.get("raw_bytes"),int) and q["raw_bytes"]>0 for q in (lp,tp)):return None
+        if lp.get("url")!=LANDING_NATIONAL or lp.get("final_url")!=LANDING_NATIONAL:return None
+        observed=as_time(raw.get("retrieved_myt"));now_t=as_time(now);landing_at=as_time(lp.get("retrieved_myt"));table_at=as_time(tp.get("retrieved_myt"))
+        if not observed or not now_t or not landing_at or not table_at or not landing_at<=table_at==observed<=now_t or now_t-observed>dt.timedelta(hours=MAX_HOURS):return None
+        lm=lp.get("metadata",{})
+        info,url=parse_landing_metadata(lm.get("overviewPPS"),lm.get("source_update_strings"),now,nasional=True)
+        if not url or tp.get("url")!=url or tp.get("final_url")!=url or raw.get("source_time")!=info.get("masa_sumber") or not is_fresh(info.get("masa_sumber"),landing_at):return None
+        # A fresh, direct landing with different time/season is not compatible.
+        if failed_info.get("masa_sumber") and any(failed_info.get(k)!=info.get(k) for k in ("masa_sumber","musim_utama","musim_negeri")):return None
+        projected=raw.get("rows");allowed={"id","idnegeri","negeri","daerah","nama","mukim","buka","seasonmain_id","season_id","mangsa","keluarga"}
+        if not isinstance(projected,list) or not projected or len(projected)!=count(tp.get("raw_count")) or not all(isinstance(r,dict) and set(r)==allowed for r in projected):return None
+        rows,info=parse_national_table({"ppsbuka":projected},info)
+        if not rows or len(rows)!=len(projected) or info.get("rekod_ditolak") or info.get("duplikat") or info.get("status") not in ("semasa","separa"):return None
+        info.update(mod_sumber="salinan_github",masa_salinan=iso(observed),sebab_capaian=failed_info.get("sebab"))
+        return rows,info
+    except (OSError,ValueError,TypeError,AttributeError,KeyError):return None
+
+
+def collect_national(fetch,now,log=lambda m:None,snapshot_path=NATIONAL_SNAPSHOT):
+    """One national landing/table pair in existing collection; no per-state loop.
+    A reviewed snapshot is fallback only when the direct fetch throws an error.
+    """
+    def fallback(info):
+        pair=national_snapshot(now,info,snapshot_path)
+        if pair is not None:
+            log("PPS Malaysia: salinan rekod rasmi JKM digunakan; masa sumber asal dikekalkan")
+            return pair
+        return None,info
     try:
         page=fetch(LANDING_NATIONAL,HOST,20,BASE+"/landing/",jenis="html")
-        info,url=parse_landing(page,now,nasional=True)
     except Exception as ex:
         info=base_info(now);info.update(pautan=LANDING_NATIONAL,skop="Malaysia (semua bencana)",sebab="Halaman JKM Malaysia tidak dapat dicapai")
         log(f"PPS Malaysia: halaman gagal ({type(ex).__name__})")
-        return None,info
+        return fallback(info) if isinstance(ex,(URLError,TimeoutError,ConnectionError)) else (None,info)
+    info,url=parse_landing(page,now,nasional=True)
     if not url:return None,info
-    try:return parse_national_table(fetch(url,HOST,20,LANDING_NATIONAL),info)
+    try:raw=fetch(url,HOST,20,LANDING_NATIONAL)
     except Exception as ex:
         info["sebab"]="Senarai PPS Malaysia tidak dapat dicapai";log(f"PPS Malaysia: senarai gagal ({type(ex).__name__})")
-        return None,info
+        return fallback(info) if isinstance(ex,(URLError,TimeoutError,ConnectionError)) else (None,info)
+    return parse_national_table(raw,info)
 
 
 def render_national(rows,info,now):
@@ -389,6 +435,8 @@ def render_national(rows,info,now):
         table="<div class='jadual'><table class='stack'><thead><tr>"+"".join(f"<th scope='col'>{e(c)}</th>" for c in labels)+"</tr></thead><tbody>"+"".join(lines)+"</tbody></table></div>"
         cards.append(f"<details><summary>{summary}</summary>{table}</details>")
     notice=f"<p><strong>{len(rows)} PPS tersenarai di {len(groups)} negeri</strong> dalam respons sumber; bukan jumlah keseluruhan negara.</p>"
+    if meta.get("mod_sumber")=="salinan_github":
+        notice=(f"<p><strong>Salinan rekod rasmi JKM – masa sumber {e(stamp)}.</strong> Capaian langsung gagal; ini bukan bacaan langsung. Semak sumber rasmi untuk angka terkini.</p>"+notice)
     if meta.get("status")=="separa":notice+="<p>Data separa; angka yang tidak tersedia bukan sifar.</p>"
     content=notice+"".join(cards)
     guard=(f"<div id='jkm-nasional' data-masa='{e(source)}'>{content}</div><p id='jkm-nasional-lapuk' hidden role='status'>Data PPS Malaysia sudah lapuk; semak sumber rasmi.</p>"

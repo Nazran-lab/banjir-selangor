@@ -157,6 +157,57 @@ class National(unittest.TestCase):
         f=mock.Mock(return_value=page(a="0",b="1",state=""));r,i=jkm.collect_national(f,NOW);self.assertIsNone(r);self.assertEqual(f.call_count,1)
 
 
+class NationalFallback(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup)
+        self.path=pathlib.Path(self.tmp.name)/"snapshot.json"
+        self.page=page(a="0",b="0",state="")
+        self.meta,self.url=jkm.parse_landing(self.page,NOW,nasional=True)
+        self.row=row(negeri="Pahang",idnegeri="6",seasonmain_id="6",season_id="1481",mangsa="23",keluarga="5")
+        self.raw={"schema":1,"source":"InfoBencana JKM","scope":"Malaysia (semua bencana)","source_time":self.meta["masa_sumber"],"retrieved_myt":"2026-12-27T07:55:00+08:00",
+            "landing":{"url":jkm.LANDING_NATIONAL,"final_url":jkm.LANDING_NATIONAL,"http_status":200,"raw_sha256":"a"*64,"raw_bytes":10,"retrieved_myt":"2026-12-27T07:54:00+08:00","metadata":{"overviewPPS":[{"id":"overviewPPS","data-bs-a":"0","data-bs-b":"0","data-bs-seasonmain-id":"221","data-bs-seasonnegeri-id":""}],"source_update_strings":[STAMP]}},
+            "table":{"url":self.url,"final_url":self.url,"http_status":200,"raw_sha256":"b"*64,"raw_bytes":10,"retrieved_myt":"2026-12-27T07:55:00+08:00","raw_count":1},"rows":[self.row]}
+        self.write()
+    def write(self,**changes):self.path.write_text(json.dumps(self.raw|changes))
+    def fail(self,now=NOW):return jkm.collect_national(mock.Mock(side_effect=TimeoutError("network")),now,snapshot_path=self.path)
+    def test_direct_success_and_explicit_empty_no_fallback(self):
+        direct=dict(self.row,mangsa="99")
+        r,i=jkm.collect_national(mock.Mock(side_effect=[self.page,{"ppsbuka":[direct]}]),NOW,snapshot_path=self.path)
+        self.assertEqual(r[0]["mangsa"],99);self.assertNotIn("mod_sumber",i)
+        for result in ({"ppsbuka":[]},{"points":[]},None):
+            r,i=jkm.collect_national(mock.Mock(side_effect=[self.page,result]),NOW,snapshot_path=self.path);self.assertIsNone(r);self.assertNotIn("mod_sumber",i)
+        r,i=jkm.collect_national(mock.Mock(return_value=page(a="0",b="0",state="",stamp="{Tiada Data Kemaskini}")),NOW,snapshot_path=self.path);self.assertIsNone(r)
+        r,i=jkm.collect_national(mock.Mock(side_effect=[self.page,json.JSONDecodeError("invalid","x",0)]),NOW,snapshot_path=self.path);self.assertIsNone(r)
+    def test_timeout_fallback_preserves_source_and_discloses(self):
+        r,i=self.fail();self.assertEqual(r[0]["mangsa"],23);self.assertEqual(i["mod_sumber"],"salinan_github")
+        self.assertEqual(i["masa_sumber"],"2026-12-27T07:44+08:00");self.assertEqual(i["masa_semakan"],NOW[:16]+"+08:00")
+        h=jkm.render_national(r,i,NOW);self.assertIn("Salinan rekod rasmi JKM",h);self.assertIn("Capaian langsung gagal",h);self.assertIn("bukan bacaan langsung",h)
+        self.assertNotIn("PPS Ujian",jkm.render_national(r,i,"2026-12-27T11:00:00+08:00"))
+        r,i=jkm.collect_national(mock.Mock(side_effect=[self.page,TimeoutError()]),NOW,snapshot_path=self.path);self.assertEqual(i["mod_sumber"],"salinan_github")
+        newer=page(a="0",b="0",state="",stamp="27 Dec 2026, 07:50 AM")
+        r,i=jkm.collect_national(mock.Mock(side_effect=[newer,TimeoutError()]),NOW,snapshot_path=self.path);self.assertIsNone(r)
+    def test_fail_closed_expired_future_scope_empty_and_missing(self):
+        for now in ("2026-12-27T11:00:00+08:00","2026-12-27T07:45:00+08:00"):
+            self.assertIsNone(self.fail(now)[0])
+        for changes in ({"landing":dict(self.raw["landing"],url=jkm.LANDING)},{"table":dict(self.raw["table"],url=self.url.replace("b=0","b=1"))},{"source_time":"2026-12-27T07:59+08:00"},{"rows":[]},{"landing":dict(self.raw["landing"],raw_sha256="?")},{"table":None},{"retrieved_myt":"invalid"},{"rows":[dict(self.row,pic="PRIVATE")]},{"table":dict(self.raw["table"],raw_count=2)}):
+            self.write(**changes);self.assertIsNone(self.fail()[0])
+        self.path.unlink();self.assertIsNone(self.fail()[0])
+    def test_real_reviewed_snapshot_projection(self):
+        p=pathlib.Path(jkm.NATIONAL_SNAPSHOT)
+        import hashlib
+        self.assertEqual(hashlib.sha256(p.read_bytes()).hexdigest(),"451102438f059c6d1bd7a651c3f0f934183a4ddf795fdbede4db918442dd6db3")
+        r,i=jkm.collect_national(mock.Mock(side_effect=TimeoutError()),"2026-12-27T08:50:00+08:00",snapshot_path=p)
+        self.assertEqual(len(r),35);self.assertEqual(i["masa_sumber"],"2026-12-27T08:44+08:00");self.assertEqual(i["mod_sumber"],"salinan_github")
+        self.assertEqual({x["negeri"] for x in r},{"Pahang","Perak","Sarawak","Terengganu"})
+        self.assertIn("35 PPS tersenarai di 4 negeri",jkm.render_national(r,i,"2026-12-27T08:50:00+08:00"))
+        import test_paparan as fixtures
+        data=fixtures.data(fixtures.stesen("Alfa"));data["dikemas_kini"]="2026-12-27T08:50:00+08:00";data.update(pps_nasional=r,pps_nasional_info=i)
+        src=pathlib.Path(self.tmp.name)/"genuine.json";out=pathlib.Path(self.tmp.name)/"out";src.write_text(json.dumps(data))
+        subprocess.run([sys.executable,"laman_banjir.py","--contoh",str(src),"--keluar",str(out),"--nota-contoh","Ujian dalaman data PPS rasmi"],check=True,capture_output=True)
+        h=(out/"index.html").read_text();v=json.loads((out/"data.json").read_text())
+        self.assertIn("35 PPS tersenarai di 4 negeri",h);self.assertIn("Salinan rekod rasmi JKM",h);self.assertEqual(v["pps_nasional_info"]["masa_sumber"],"2026-12-27T08:44+08:00")
+
+
 class Generation(unittest.TestCase):
     def test_real_entrypoint_old_data_and_active_fixture(self):
         import test_paparan as p
@@ -165,6 +216,7 @@ class Generation(unittest.TestCase):
         r,info=jkm.parse_table({"ppsbuka":[row(mangsa="10",keluarga="3")]},info)
         national_meta,_=jkm.parse_landing(page(a="0",b="0",state=""),NOW,nasional=True)
         national_rows,national_meta=jkm.parse_national_table({"ppsbuka":[row(negeri="Pahang",idnegeri="6",seasonmain_id="6",season_id="1481",mangsa="10")]},national_meta)
+        national_meta.update(mod_sumber="salinan_github",masa_salinan="2026-12-27T07:50+08:00")
         with tempfile.TemporaryDirectory() as td:
             root=pathlib.Path(td)
             for label,values in [("legacy",{"pps":[]}),("empty",dict(zip(("pps","pps_info"),jkm.parse_table({"ppsbuka":[]},jkm.parse_landing(page(),NOW)[0])))),("active",{"pps":r,"pps_info":info})]:
@@ -175,6 +227,7 @@ class Generation(unittest.TestCase):
                 self.assertIn('id="pps"',h)
                 self.assertIn("Selangor – PPS dalam rekod JKM",h)
                 self.assertIn("Malaysia – PPS dalam senarai JKM",h)
+                self.assertIn("Salinan rekod rasmi JKM",h)
                 self.assertIn("Pahang",h);self.assertEqual(v["pps_nasional"][0]["negeri"],"Pahang")
                 if label in ("legacy","empty"):
                     self.assertIn("Status PPS belum dapat disahkan",h)

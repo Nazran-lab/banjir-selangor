@@ -173,6 +173,14 @@ class Generation(unittest.TestCase):
                     self.assertEqual(lb.main(),0)
                 html=(out/"index.html").read_text();v=json.loads((out/"data.json").read_text())
                 self.assertIn('id="peta"',html);self.assertIn('id="kawasan-jejari"',html)
+                # Scoped presentation changes only; source notes are not warning cards.
+                self.assertIn("#pps>.lebar>p:not(.intro):not(.kecil)",html)
+                self.assertIn("#pps>.lebar>p.kecil {margin:8px 0 22px",html)
+                self.assertIn("#jkm-nasional details>summary {display:block",html)
+                self.assertIn("overflow-wrap:anywhere;min-height:44px",html)
+                self.assertIn("#jkm-nasional details[open]>summary::after",html)
+                self.assertIn("Status PPS belum dapat disahkan",html)
+
                 if result:
                     self.assertIn('id="lembangan-panel"',html);self.assertTrue((out/"lembangan-ui.js").exists())
                     self.assertTrue((out/v["lembangan"]["lembangan"]["1"]["geometri"]["fail"]).exists())
