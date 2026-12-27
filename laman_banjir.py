@@ -2282,6 +2282,15 @@ def pasang_peta(hari, kini):
     return out
 
 
+def _ramalan_puncak(pp, kini):
+    """Pisahkan waktu ramalan yang berdekatan daripada puncak masa hadapan."""
+    pp = sorted(pp, key=lambda p: p["mula"])
+    jam = dt.timedelta(hours=1)
+    hampir = [p for p in pp if p["mula"] - jam <= kini <= (p["hingga"] or p["mula"]) + jam]
+    depan = [p for p in pp if p["mula"] > kini]
+    return (hampir[0] if hampir else None, depan[0] if depan else None)
+
+
 def air_pasang_html(hari, kini=None):
     """Kotak air pasang besar dan satu ayat untuk tajuk utama. Kosong jika tiada tempoh dalam 14 hari."""
     tempoh = baca_air_pasang(hari)
@@ -2292,7 +2301,7 @@ def air_pasang_html(hari, kini=None):
     for t in tempoh:
         julat = _julat_tarikh(t["_mula"], t["_tamat"])
         berlaku = t["_mula"] <= hari
-        judul = (f"Air pasang besar sedang berlaku hingga {_julat_tarikh(t['_tamat'], t['_tamat'])}" if berlaku
+        judul = (f"Tempoh ramalan air pasang besar hingga {_julat_tarikh(t['_tamat'], t['_tamat'])}" if berlaku
                  else f"Air pasang besar dijangka {julat}")
         daerah = t.get("daerah") or {}
         if not daerah:
@@ -2306,19 +2315,29 @@ def air_pasang_html(hari, kini=None):
       <p class="kecil">Sumber: {e(t.get("sumber") or "sumber rasmi")}.</p></div>""")
             continue
         kump = _kumpulan_pasang(t)
-        # puncak seterusnya (atau yang baru berlaku dalam sejam lalu) bagi setiap kumpulan daerah
-        seterus = []
+        # Kekalkan keutamaan daerah sedia ada (Pelabuhan Klang jika tersedia).
+        # Waktu ramalan terdahulu tidak boleh disebut sebagai "seterusnya".
+        seterus, sekitar = [], []
         for k in kump:
-            pp = [p for p in puncak_pasang(t, k[0]) if (p["hingga"] or p["mula"]) >= kini - dt.timedelta(hours=1)]
-            if pp:
-                seterus.append((k, daerah[k[0]], pp[0]))
+            hampir, depan = _ramalan_puncak(puncak_pasang(t, k[0]), kini)
+            if hampir and hampir["mula"] <= kini:
+                sekitar.append((k, daerah[k[0]], hampir))
+            if depan:
+                seterus.append((k, daerah[k[0]], depan))
+        ramalan_sekitar = ""
+        if sekitar:
+            k, info, p = sekitar[0]
+            st = info.get("stesen") or _gabung(k)
+            ramalan_sekitar = f"Dalam lingkungan waktu puncak ramalan di {st}: {_masa_pasang(p)}{_hari_pasang(p, hari)}."
         if seterus:
             k, info, p = seterus[0]
             st = info.get("stesen") or _gabung(k)
-            ayat.append(f"{judul}. Puncak seterusnya di {st} pada {_masa_pasang(p)}{_hari_pasang(p, hari)}"
+            ayat.append(f"{judul}. " + (ramalan_sekitar + " " if ramalan_sekitar else "")
+                        + f"Puncak ramalan seterusnya di {st} pada {_masa_pasang(p)}{_hari_pasang(p, hari)}"
                         + (f", {p['tinggi']:.1f} m" if p["tinggi"] is not None and _papar_tinggi(daerah, k[0]) else ""))
         else:
-            ayat.append(f"{judul} di {_gabung([d for k in kump for d in k])}")
+            ayat.append(f"{judul} di {_gabung([d for k in kump for d in k])}"
+                        + (". " + ramalan_sekitar if ramalan_sekitar else ""))
         # jadual padat: hari ini dan seterusnya sahaja; waktu dikira (ikut) dipapar sebagai waktu tengah julat
         PENDEK = {"Kuala Langat": "K. Langat", "Kuala Selangor": "K. Selangor", "Sabak Bernam": "S. Bernam"}
         kepala = "".join(f"<th scope='col'>{e(' & '.join(PENDEK.get(d, d) for d in k))}</th>"
@@ -2341,7 +2360,7 @@ def air_pasang_html(hari, kini=None):
                                         for q in puncak_pasang(t, info.get("ikut") or k[0]) if info.get("ikut")):
                         teks += "*"
                         ada_nota.append(p)
-                    lepas = (p["hingga"] or p["mula"]) < kini - dt.timedelta(hours=1)
+                    lepas = (p["hingga"] or p["mula"]) < kini
                     seterusnya = any(s[0] == k and s[2]["mula"] == p["mula"] for s in seterus)
                     kelas = " class='lepas'" if lepas else (" class='kini'" if seterusnya else "")
                     item.append(f"<span{kelas}>{e(teks)}</span>")
@@ -2349,10 +2368,10 @@ def air_pasang_html(hari, kini=None):
             label_t = "Hari ini" if tk == hari else ("Esok" if tk == hari + dt.timedelta(days=1) else f"{HARI[tk.weekday()]} {tk.day}")
             baris.append(f"<tr{' class=hariini' if tk == hari else ''}><th scope='row'>{e(label_t)}</th>{''.join(sel)}</tr>")
         # satu baris ringkas: puncak seterusnya dan julat ketinggian rasmi
-        ringkas = ""
+        ringkas = f"<p>{e(ramalan_sekitar)}</p>" if ramalan_sekitar else ""
         if seterus:
             k, info, p = seterus[0]
-            ringkas = (f"<p><b>Puncak seterusnya:</b> {e(_masa_pasang(p))}{e(_hari_pasang(p, hari))} di {e(info.get('stesen') or _gabung(k))}"
+            ringkas += (f"<p><b>Puncak ramalan seterusnya:</b> {e(_masa_pasang(p))}{e(_hari_pasang(p, hari))} di {e(info.get('stesen') or _gabung(k))}"
                        + (f", {p['tinggi']:.1f} m" if p["tinggi"] is not None and _papar_tinggi(daerah, k[0]) else "") + ".")
             if tinggi_semua:
                 bah = []
@@ -2396,7 +2415,7 @@ def air_pasang_html(hari, kini=None):
     html_ = f"""<section class="band alt" id="pasang">
   <div class="lebar">
     <h2 class="bahagian">Air pasang besar</h2>
-    <p class="intro">Waktu puncak air pasang mengikut daerah, waktu Malaysia.</p>
+    <p class="intro">Ramalan waktu puncak air pasang mengikut daerah, waktu Malaysia.</p>
     {''.join(kotak)}
   </div>
 </section>"""
@@ -2666,7 +2685,7 @@ def jana_html(data, contoh=None):
     <ul class="petunjuk" aria-label="Petunjuk peta">
       <li class="kump">Paras air:</li><li><span class="ik lg">{ikon_air(WARNA_STATUS["bahaya"])}</span>Bahaya</li><li><span class="ik lg">{ikon_air(WARNA_STATUS["amaran"], gelap=True)}</span>Amaran</li><li><span class="ik lg">{ikon_air(WARNA_STATUS["waspada"], gelap=True)}</span>Waspada</li>
       <li><span class="ik lg">{ikon_air(WARNA_STATUS["normal"])}</span>Normal</li><li><span class="ik lg">{ikon_air(WARNA_STATUS["luar"])}</span>Tiada bacaan semasa</li>
-      <li class="pisah"><span class="ik lg">{ikon_hujan(1)}{ikon_hujan(3)}</span>Hujan (sejam lalu / hari ini): lebih banyak titis, lebih lebat dalam sejam lalu; awan tanpa titis bermaksud jumlah hari ini positif (sejam lalu 0 mm atau tiada bacaan).</li>{'<li><span class="ik lg">' + ikon_siren(WARNA_STATUS["amaran"], True) + ikon_siren(WARNA_STATUS["bahaya"], True) + '</span>Siren (jingga: Amaran, merah: Bahaya)</li>' if siren_titik else ''}{'<li><span class="pin-pasang lg"><svg viewBox="0 0 20 12" aria-hidden="true"><path d="M1 8c3-4 5-4 8 0s5 4 9 0M1 4c3-4 5-4 8 0s5 4 9 0"/></svg></span>Air pasang besar (waktu puncak seterusnya)</li>' if pasang_titik else ''}
+      <li class="pisah"><span class="ik lg">{ikon_hujan(1)}{ikon_hujan(3)}</span>Hujan (sejam lalu / hari ini): lebih banyak titis, lebih lebat dalam sejam lalu; awan tanpa titis bermaksud jumlah hari ini positif (sejam lalu 0 mm atau tiada bacaan).</li>{'<li><span class="ik lg">' + ikon_siren(WARNA_STATUS["amaran"], True) + ikon_siren(WARNA_STATUS["bahaya"], True) + '</span>Siren (jingga: Amaran, merah: Bahaya)</li>' if siren_titik else ''}{'<li><span class="pin-pasang lg"><svg viewBox="0 0 20 12" aria-hidden="true"><path d="M1 8c3-4 5-4 8 0s5 4 9 0M1 4c3-4 5-4 8 0s5 4 9 0"/></svg></span>Air pasang besar (waktu puncak ramalan)</li>' if pasang_titik else ''}
     </ul>
   </div>
 </section>"""
@@ -3521,9 +3540,9 @@ const pPuncak=o=>{const now=Date.now();const a=o.p.map(q=>({w:Date.parse(q[0]),f
   .filter(q=>(q.h||q.f)+36e5>=now);if(!a.length)return null;const kini=a[0].f-36e5<=now;return{a,kini,n:a[0]}};
 const pMasa=q=>q.h?hhmm(q.f)+' hingga '+hhmm(q.h):hhmm(q.w);
 const pRingkas=(o,P)=>{const q=P.n,now=Date.now();
-  return P.kini?'Air pasang sedang memuncak sekarang (puncak '+pMasa(q)+')':'Puncak seterusnya '+pMasa(q)+' '+hariL(q.w)+', dalam '+tempoh(q.f-now)+(q.t!=null?', '+q.t.toFixed(1)+' m':'')};
+  return P.kini?'Dalam lingkungan waktu puncak ramalan ('+pMasa(q)+')':'Puncak ramalan seterusnya '+pMasa(q)+' '+hariL(q.w)+', dalam '+tempoh(q.f-now)+(q.t!=null?', '+q.t.toFixed(1)+' m':'')};
 (D.pasang||[]).forEach(o=>{const P=pPuncak(o);if(!P)return;
-  const label=P.kini?'Puncak kini':(hariL(P.n.w)==='hari ini'?'':hariL(P.n.w)==='esok'?'esok ':HARI[myt(P.n.w).getUTCDay()].slice(0,3)+' ')+hhmm(P.n.w);
+  const label=P.kini?'Dekat puncak ramalan':(hariL(P.n.w)==='hari ini'?'':hariL(P.n.w)==='esok'?'esok ':HARI[myt(P.n.w).getUTCDay()].slice(0,3)+' ')+hhmm(P.n.w);
   const ic=L.divIcon({className:'pin-pasang'+(P.kini?' kini':''),html:'<svg viewBox="0 0 20 12" aria-hidden="true"><path d="M1 8c3-4 5-4 8 0s5 4 9 0M1 4c3-4 5-4 8 0s5 4 9 0"/></svg><span>'+label+'</span>',iconSize:null,iconAnchor:[12,11]});
   const d=el('div','popup');d.appendChild(el('strong',null,'Air pasang besar: '+o.d));
   d.appendChild(el('div',null,pRingkas(o,P)));
@@ -3532,7 +3551,7 @@ const pRingkas=(o,P)=>{const q=P.n,now=Date.now();
   d.appendChild(el('div',null,'Kawasan rendah berhampiran pantai lebih mudah banjir jika hujan lebat turun ketika air pasang memuncak.'));
   d.appendChild(el('div','kecil',o.sb+'. Waktu Malaysia.'));
   const a=el('a',null,'Jadual penuh air pasang');a.href='#pasang';d.appendChild(a);
-  L.marker([o.y,o.x],{icon:ic,title:'Air pasang besar '+o.d+': '+(P.kini?'sedang memuncak':'puncak '+pMasa(P.n)+' '+hariL(P.n.w)),zIndexOffset:500}).addTo(gP).bindPopup(d,{maxWidth:260})});
+  L.marker([o.y,o.x],{icon:ic,title:'Air pasang besar '+o.d+': '+(P.kini?'dalam lingkungan puncak ramalan':'puncak ramalan '+pMasa(P.n)+' '+hariL(P.n.w)),zIndexOffset:500}).addTo(gP).bindPopup(d,{maxWidth:260})});
 const lb=(h,t)=>'<span class="ik">'+h+'</span>'+t;
 const lapis={[lb(IKA(W.normal,16),'Paras air')]:gA,[lb(IKH(2,18),'Hujan (sejam lalu / hari ini)')]:gH,[lb(IKS(W.amaran,true,18),'Siren')]:gS};if(gP.getLayers().length)lapis[lb('<svg class="ik-svg" viewBox="0 0 20 12" width="18" height="11" aria-hidden="true"><path d="M1 8c3-4 5-4 8 0s5 4 9 0M1 4c3-4 5-4 8 0s5 4 9 0" fill="none" stroke="#1d70b8" stroke-width="2" stroke-linecap="round"/></svg>','Air pasang besar')]=gP;
 L.control.layers(null,lapis,{collapsed:false}).addTo(m);
