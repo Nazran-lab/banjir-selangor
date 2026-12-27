@@ -3241,6 +3241,7 @@ ol.hujan b {{font-variant-numeric:tabular-nums;font-size:15px}}
 #jkm-nasional>p {{margin:0 0 12px;padding:12px 16px;border:1px solid var(--sempadan);border-left:4px solid var(--luar);border-radius:8px;background:var(--permukaan)}}
 #jkm-nasional .pps-snapshot {{border-left-color:var(--biru)}}
 #jkm-nasional .pps-overview strong {{display:block;font-size:clamp(19px,2.2vw,24px);line-height:1.3}}
+
 #jkm-nasional :is(.pps-overview,.pps-snapshot)>span {{display:block;margin-top:4px;font-size:15px;line-height:1.45}}
 #jkm-nasional details {{border:1px solid var(--sempadan);border-radius:8px;margin:0 0 10px;background:var(--bg);box-shadow:var(--bayang);min-width:0}}
 #jkm-nasional details>summary {{display:block;position:relative;padding:14px 38px 14px 14px;line-height:1.5;white-space:normal;overflow-wrap:anywhere;min-height:44px;border-radius:8px}}
