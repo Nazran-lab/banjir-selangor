@@ -409,7 +409,9 @@ def render_national(rows,info,now):
     source=meta.get("masa_sumber");check_t=as_time(meta.get("masa_semakan"));t=as_time(now)
     if check_t and t and check_t>t:now=check_t
     stamp=as_time(source).strftime("%d/%m/%Y %H:%M MYT") if as_time(source) else "tidak tersedia"
-    foot=f"<p class='kecil'>Sumber: <a href='{e(LANDING_NATIONAL)}'>InfoBencana JKM – Malaysia</a>. Masa sumber nasional: {e(stamp)} (masa senarai, bukan setiap PPS). Semua bencana (bukan banjir sahaja); jenis bagi setiap PPS tidak dinyatakan. Negeri yang tiada dalam senarai bukan semestinya sifar PPS. Angka Malaysia tidak ditambah pada angka Selangor.</p>"
+    source_line=f"Sumber: <a href='{e(LANDING_NATIONAL)}'>JKM</a> | " + (f"Data setakat {e(stamp)}" if as_time(source) else "Masa sumber tidak tersedia")
+    qualifier="Masa sumber merujuk kepada senarai, bukan setiap PPS. Semua bencana (bukan banjir sahaja); jenis bagi setiap PPS tidak dinyatakan. Negeri yang tiada dalam senarai bukan semestinya sifar PPS. Angka Malaysia tidak ditambah pada angka Selangor."
+    foot=f"<p class='kecil'>{source_line}. {qualifier}</p>"
     heading="<h3>Malaysia – PPS dalam senarai JKM</h3>"
     if not is_fresh(source,now) or meta.get("status") not in ("semasa","separa") or not isinstance(rows,list) or not rows:
         return heading+"<p><strong>Jumlah PPS Malaysia belum tersedia dalam rekod sumber.</strong></p>"+foot
@@ -436,8 +438,10 @@ def render_national(rows,info,now):
         table="<div class='jadual'><table class='stack'><thead><tr>"+"".join(f"<th scope='col'>{e(c)}</th>" for c in labels)+"</tr></thead><tbody>"+"".join(lines)+"</tbody></table></div>"
         cards.append(f"<details><summary>{summary}</summary>{table}</details>")
     notice=f"<p class='pps-overview'><strong>{len(rows)} PPS tersenarai di {len(groups)} negeri</strong><span>Dalam respons sumber; bukan jumlah keseluruhan negara.</span></p>"
-    if meta.get("mod_sumber")=="salinan_github":
-        notice=(f"<p class='pps-snapshot'><strong>Rekod rasmi JKM (salinan) · Setakat {e(stamp)}.</strong><span>Semak sumber rasmi untuk kemas kini.</span></p>"+notice)
+    # Public provenance is the actual source and its observation time for both
+    # direct and reviewed-record data. Never label archived observations live.
+    notice=f"<p class='pps-snapshot'><strong>{source_line}</strong></p>"+notice
+    foot=f"<p class='kecil'>{qualifier}</p>"
     if meta.get("status")=="separa":notice+="<p>Rekod separa; angka yang tidak tersedia bukan sifar.</p>"
     content=notice+"".join(cards)
     guard=(f"<div id='jkm-nasional' data-masa='{e(source)}'>{content}</div><p id='jkm-nasional-lapuk' hidden role='status'>Tiada rekod PPS Malaysia semasa untuk dipaparkan. Semak sumber rasmi JKM.</p>"
