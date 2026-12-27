@@ -452,6 +452,51 @@ def collect_national(fetch,now,log=lambda m:None,snapshot_path=NATIONAL_SNAPSHOT
     return parse_national_table(raw,info)
 
 
+# Progressive enhancement: without JS, the source list and native disclosures remain usable.
+PPS_FILTER_JS=r'''(() => {
+ const panel=document.getElementById('jkm-nasional'),expired=document.getElementById('jkm-nasional-lapuk');
+ if(!panel||!expired)return;
+ const tools=panel.querySelector('.pps-filter'),state=panel.querySelector('#pps-filter-negeri'),
+       input=panel.querySelector('#pps-filter-cari'),reset=panel.querySelector('#pps-filter-reset'),
+       status=panel.querySelector('#pps-filter-status'),cards=[...panel.querySelectorAll('details[data-negeri]')];
+ const K='pps-filter-v1',normalize=s=>String(s||'').normalize('NFKD').toLocaleLowerCase('ms-MY').replace(/\s+/g,' ').trim();
+ const saved=()=>{try{return JSON.parse(sessionStorage.getItem(K)||'{}')}catch(_){return {}}};
+ const save=()=>{try{sessionStorage.setItem(K,JSON.stringify({negeri:state.value,cari:input.value.slice(0,100)}))}catch(_){}};
+ const fresh=()=>{const a=Date.now()-Date.parse(panel.dataset.masa);const ok=Number.isFinite(a)&&a>=0&&a<=10800000;
+   if(!ok&&!panel.hidden&&panel.contains(document.activeElement)){expired.tabIndex=-1;expired.hidden=false;expired.focus({preventScroll:true})}
+   panel.hidden=!ok;expired.hidden=ok;return ok};
+ setInterval(fresh,60000);document.addEventListener('visibilitychange',fresh);window.addEventListener('pageshow',fresh);
+ if(!tools||!state||!input||!reset||!status){fresh();return}
+ const apply=()=>{
+   if(!fresh())return;
+   const selected=state.value, query=normalize(input.value), filtered=Boolean(selected||query);
+   let visibleRows=0,visibleStates=0;
+   for(const card of cards){
+     const inState=!selected||card.dataset.negeri===selected;
+     let matches=0;
+     for(const row of card.querySelectorAll('tbody tr')){
+       const label=[...row.querySelectorAll('td')].slice(0,2).map(c=>c.textContent).join(' ');
+       const show=inState&&(!query||normalize(label).includes(query));row.hidden=!show;if(show)matches++;
+     }
+     card.hidden=!inState||matches===0;
+     if(!card.hidden){visibleStates++;visibleRows+=matches;if(filtered)card.open=true}
+   }
+   status.textContent=visibleRows===0?'Tiada rekod sepadan dengan carian.':filtered?
+       visibleRows+' rekod PPS sepadan di '+visibleStates+' negeri. Jumlah negeri dan Malaysia kekal berdasarkan senarai JKM.':
+       'Pilih negeri atau cari nama PPS / daerah. Tekan nama negeri untuk melihat butiran.';
+   save();
+ };
+ if(fresh()){
+   tools.hidden=false;
+   const prior=saved();if(prior&&typeof prior.negeri==='string'&&[...state.options].some(o=>o.value===prior.negeri))state.value=prior.negeri;
+   if(prior&&typeof prior.cari==='string')input.value=prior.cari.slice(0,100);
+   state.addEventListener('change',apply);input.addEventListener('input',apply);
+   reset.addEventListener('click',()=>{state.value='';input.value='';for(const card of cards)card.open=false;apply();state.focus()});
+   apply();
+ }
+})()'''
+
+
 def render_national(rows,info,now):
     """Listed records, not claims about states absent from the national table."""
     e=lambda x:html.escape(str(x),quote=True)
@@ -474,8 +519,10 @@ def render_national(rows,info,now):
     def total(rs,f):
         return sum(count(r.get(f)) for r in rs) if all(count(r.get(f)) is not None for r in rs) and not meta.get("rekod_ditolak") else None
     cards=[]
-    for _,rs in sorted(groups.items(),key=lambda a:a[0][1]):
+    options=[]
+    for (state_id,_),rs in sorted(groups.items(),key=lambda a:a[0][1]):
         state=rs[0]["negeri"]
+        options.append(f"<option value='{e(state_id)}'>{e(state)}</option>")
         # Visual grouping only; values and scope unchanged.
         metrics=((str(len(rs)),"PPS tersenarai"),(n(total(rs,"keluarga")),"Keluarga"),(n(total(rs,"mangsa")),"Mangsa"))
         summary=(f"<span class='pps-state-name'>{e(state)}</span><span class='pps-state-metrics'>"
@@ -486,7 +533,7 @@ def render_national(rows,info,now):
             labels=("PPS","Daerah","Dibuka (JKM)","Keluarga","Mangsa")
             lines.append("<tr>"+"".join(f"<td data-l='{e(c)}'>{e(v)}</td>" for c,v in zip(labels,vals))+"</tr>")
         table="<div class='jadual'><table class='stack'><thead><tr>"+"".join(f"<th scope='col'>{e(c)}</th>" for c in labels)+"</tr></thead><tbody>"+"".join(lines)+"</tbody></table></div>"
-        cards.append(f"<details><summary>{summary}</summary>{table}</details>")
+        cards.append(f"<details data-negeri='{e(state_id)}'><summary>{summary}</summary>{table}</details>")
     totals=national_list_totals(rows,meta,now)
     if totals is not None:
         metrics=zip(totals,("PPS tersenarai","Keluarga","Mangsa"))
@@ -500,7 +547,13 @@ def render_national(rows,info,now):
     notice=f"<p class='pps-snapshot'><strong>{source_line}</strong></p>"+notice
     foot=f"<p class='kecil'>{qualifier}</p>"
     if meta.get("status")=="separa":notice+="<p>Rekod separa; angka yang tidak tersedia bukan sifar.</p>"
-    content=notice+"".join(cards)
+    controls=("<div class='pps-filter' hidden role='group' aria-label='Tapis senarai PPS'>"
+              "<div class='pps-filter-controls'><label for='pps-filter-negeri'>Negeri<select id='pps-filter-negeri'><option value=''>Semua negeri</option>"
+              +"".join(options)+"</select></label>"
+              "<label for='pps-filter-cari'>Cari PPS atau daerah<input id='pps-filter-cari' type='search' placeholder='Contoh: Dungun' autocomplete='off' maxlength='100'></label>"
+              "<button type='button' id='pps-filter-reset'>Set semula</button></div>"
+              "<p id='pps-filter-status' role='status' aria-live='polite'></p></div>")
+    content=notice+controls+"".join(cards)
     guard=(f"<div id='jkm-nasional' data-masa='{e(source)}'>{content}</div><p id='jkm-nasional-lapuk' hidden role='status'>Data belum tersedia.</p>"
-           "<script>(()=>{const x=document.getElementById('jkm-nasional'),y=document.getElementById('jkm-nasional-lapuk');if(!x||!y)return;const f=()=>{const a=Date.now()-Date.parse(x.dataset.masa);const lapuk=!Number.isFinite(a)||a<0||a>10800000;x.hidden=lapuk;y.hidden=!lapuk};f();setInterval(f,60000)})()</script>")
+           f"<script>{PPS_FILTER_JS}</script>")
     return heading+guard+foot
