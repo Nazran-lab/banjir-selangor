@@ -426,7 +426,10 @@ def render_national(rows,info,now):
     cards=[]
     for _,rs in sorted(groups.items(),key=lambda a:a[0][1]):
         state=rs[0]["negeri"]
-        summary=f"{e(state)}: {len(rs)} PPS tersenarai · {n(total(rs,'keluarga'))} keluarga · {n(total(rs,'mangsa'))} mangsa"
+        # Visual grouping only; values and scope unchanged.
+        metrics=((str(len(rs)),"PPS tersenarai"),(n(total(rs,"keluarga")),"Keluarga"),(n(total(rs,"mangsa")),"Mangsa"))
+        summary=(f"<span class='pps-state-name'>{e(state)}</span><span class='pps-state-metrics'>"
+                 +"".join(f"<span class='pps-stat'><b>{e(v)}</b><span>{e(label)}</span></span>" for v,label in metrics)+"</span>")
         lines=[]
         for r in rs:
             vals=(r["nama"],r["daerah"],r.get("buka") or "–",n(count(r.get("keluarga"))),n(count(r.get("mangsa"))))
@@ -434,9 +437,9 @@ def render_national(rows,info,now):
             lines.append("<tr>"+"".join(f"<td data-l='{e(c)}'>{e(v)}</td>" for c,v in zip(labels,vals))+"</tr>")
         table="<div class='jadual'><table class='stack'><thead><tr>"+"".join(f"<th scope='col'>{e(c)}</th>" for c in labels)+"</tr></thead><tbody>"+"".join(lines)+"</tbody></table></div>"
         cards.append(f"<details><summary>{summary}</summary>{table}</details>")
-    notice=f"<p><strong>{len(rows)} PPS tersenarai di {len(groups)} negeri</strong> dalam respons sumber; bukan jumlah keseluruhan negara.</p>"
+    notice=f"<p class='pps-overview'><strong>{len(rows)} PPS tersenarai di {len(groups)} negeri</strong><span>Dalam respons sumber; bukan jumlah keseluruhan negara.</span></p>"
     if meta.get("mod_sumber")=="salinan_github":
-        notice=(f"<p><strong>Salinan rekod rasmi JKM – masa sumber {e(stamp)}.</strong> Capaian langsung gagal; ini bukan bacaan langsung. Semak sumber rasmi untuk angka terkini.</p>"+notice)
+        notice=(f"<p class='pps-snapshot'><strong>Salinan rekod rasmi JKM – masa sumber {e(stamp)}.</strong><span> Capaian langsung gagal; ini bukan bacaan langsung. Semak sumber rasmi untuk angka terkini.</span></p>"+notice)
     if meta.get("status")=="separa":notice+="<p>Data separa; angka yang tidak tersedia bukan sifar.</p>"
     content=notice+"".join(cards)
     guard=(f"<div id='jkm-nasional' data-masa='{e(source)}'>{content}</div><p id='jkm-nasional-lapuk' hidden role='status'>Data PPS Malaysia sudah lapuk; semak sumber rasmi.</p>"
