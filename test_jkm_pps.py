@@ -217,13 +217,15 @@ class NationalFallback(unittest.TestCase):
         self.assertIn("Tiada PPS Selangor tersenarai.",h);self.assertIn("Data setakat 27/12/2026 10:22 MYT",h);self.assertNotIn("0 PPS",h)
         self.assertNotIn("Tiada PPS Selangor tersenarai",jkm.render(None,None,"2026-12-27T13:23:00+08:00",r,i))
         self.assertIsNone(jkm.collect_national(mock.Mock(side_effect=TimeoutError()),"2026-12-27T13:23:00+08:00",snapshot_path=p)[0])
-        self.assertIn("38 PPS tersenarai di 4 negeri",jkm.render_national(r,i,"2026-12-27T10:24:00+08:00"))
+        summary=jkm.render_national(r,i,"2026-12-27T10:24:00+08:00")
+        self.assertIn("Jumlah keseluruhan dalam senarai JKM",summary);self.assertIn("4 negeri tersenarai",summary)
+        self.assertIn("<b>38</b><span>PPS tersenarai</span>",summary);self.assertIn("<b>634</b><span>Keluarga</span>",summary);self.assertIn("<b>2,046</b><span>Mangsa</span>",summary)
         import test_paparan as fixtures
         data=fixtures.data(fixtures.stesen("Alfa"));data["dikemas_kini"]="2026-12-27T10:24:00+08:00";data.update(pps_nasional=r,pps_nasional_info=i)
         src=pathlib.Path(self.tmp.name)/"genuine.json";out=pathlib.Path(self.tmp.name)/"out";src.write_text(json.dumps(data))
         subprocess.run([sys.executable,"laman_banjir.py","--contoh",str(src),"--keluar",str(out),"--nota-contoh","Ujian dalaman data PPS rasmi"],check=True,capture_output=True)
         h=(out/"index.html").read_text();v=json.loads((out/"data.json").read_text())
-        self.assertIn("38 PPS tersenarai di 4 negeri",h);self.assertIn("Sumber: <a href=",h);self.assertIn("Data setakat",h);self.assertNotIn("salinan",h.casefold());self.assertEqual(v["pps_nasional_info"]["masa_sumber"],"2026-12-27T10:22+08:00");self.assertTrue(v["pps_nasional_info"]["senarai_lengkap_disahkan"]);self.assertIn("Tiada PPS Selangor tersenarai.",h)
+        self.assertIn("Jumlah keseluruhan dalam senarai JKM",h);self.assertIn("class='pps-state-metrics pps-total-grid'",h);self.assertIn("#jkm-nasional .pps-total-grid",h);self.assertIn("class='pps-national-overview'",h);self.assertIn("Sumber: <a href=",h);self.assertIn("Data setakat",h);self.assertNotIn("salinan",h.casefold());self.assertEqual(v["pps_nasional_info"]["masa_sumber"],"2026-12-27T10:22+08:00");self.assertTrue(v["pps_nasional_info"]["senarai_lengkap_disahkan"]);self.assertIn("Tiada PPS Selangor tersenarai.",h)
 
 
 class StateAbsence(unittest.TestCase):
@@ -251,6 +253,23 @@ class StateAbsence(unittest.TestCase):
         h,_=self.use([self.r],now="2026-12-27T11:00:00+08:00");self.assertNotIn("Tiada PPS Selangor tersenarai",h)
         wrong_stamp,_=jkm.parse_landing(page(a="0",b="0",state="",more=self.aggregate.replace(STAMP,"27 Dec 2026, 07:43 AM")),NOW,nasional=True)
         r,i=jkm.parse_national_table({"ppsbuka":[self.r]},wrong_stamp);self.assertFalse(i.get("senarai_lengkap_disahkan"))
+    def test_national_totals_fresh_complete_partial_unknown_and_zero(self):
+        source=self.meta
+        rows,meta=jkm.parse_national_table({"ppsbuka":[self.r]},source)
+        import copy
+        old=copy.deepcopy((rows,meta));h=jkm.render_national(rows,meta,NOW)
+        self.assertEqual(jkm.national_list_totals(rows,meta,NOW),(1,5,23));self.assertEqual((rows,meta),old)
+        self.assertIn("Jumlah keseluruhan dalam senarai JKM",h);self.assertIn("aria-label='Jumlah dalam senarai JKM'",h)
+        self.assertLess(h.index("pps-total-grid"),h.index("<details>"))
+        partial=copy.deepcopy(meta);partial["status"]="separa"
+        for rr,mm,now in [(rows,partial,NOW),(rows,dict(meta,senarai_lengkap_disahkan=False),NOW),(rows,dict(meta,mangsa_sumber_nasional=99),NOW),(rows,meta,"2026-12-27T11:00:00+08:00"),([],meta,NOW),([dict(rows[0],mangsa=None)],meta,NOW)]:
+            self.assertIsNone(jkm.national_list_totals(rr,mm,now));self.assertNotIn("pps-total-grid",jkm.render_national(rr,mm,now))
+        # Verified open records may have zero occupants; empty list does not establish zero PPS.
+        zmeta,_=jkm.parse_landing(page(a="0",b="0",state="",more=f"<div>Dikemaskini pada {STAMP} PPS Buka 1 Mangsa 0 Keluarga 0</div>"),NOW,nasional=True)
+        zr,zi=jkm.parse_national_table({"ppsbuka":[dict(self.r,mangsa=0,keluarga=0)]},zmeta)
+        self.assertEqual(jkm.national_list_totals(zr,zi,NOW),(1,0,0));self.assertIn("<b>0</b><span>Mangsa</span>",jkm.render_national(zr,zi,NOW))
+        self.assertIsNone(jkm.national_list_totals([],dict(zi,pps_sumber_nasional=0,pps_disahkan=0),NOW))
+
     def test_dynamic_expiry_for_absence(self):
         import re,shutil
         if not shutil.which("node"):self.skipTest("Node diperlukan")
