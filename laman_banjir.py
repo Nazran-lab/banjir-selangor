@@ -3230,7 +3230,38 @@ ol.hujan li {{padding:10px 0;border-bottom:1px solid var(--sempadan)}}
 ol.hujan li:last-child {{border-bottom:none}}
 ol.hujan small {{line-height:1.4;overflow-wrap:anywhere}}
 ol.hujan b {{font-variant-numeric:tabular-nums;font-size:15px}}
-#pps>.lebar>p:not(.intro) {{background:var(--permukaan);border:1px solid var(--sempadan);border-left:5px solid var(--luar);border-radius:8px;padding:16px 18px;margin:18px 0 0}}
+#pps>.lebar>p:not(.intro):not(.kecil) {{background:var(--permukaan);border:1px solid var(--sempadan);border-left:5px solid var(--luar);border-radius:8px;padding:16px 18px;margin:18px 0 0}}
+/* PPS presentation only: compact sources, clearer headings and responsive state cards. */
+#pps>.lebar>p.kecil {{margin:10px 0 24px;padding:0 2px;font-size:14px;line-height:1.55;overflow-wrap:anywhere}}
+#pps>.lebar>h3 {{margin:22px 0 10px;font-size:clamp(19px,2.2vw,23px);line-height:1.35}}
+#jkm-bacaan .angka {{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px;margin:12px 0 16px}}
+#jkm-bacaan .angka>div {{min-width:0;padding:12px 14px;border:1px solid var(--sempadan);border-radius:8px;background:var(--bg);overflow-wrap:anywhere}}
+#jkm-bacaan .angka b {{font-size:clamp(26px,3vw,38px);line-height:1.2;font-variant-numeric:tabular-nums}}
+#jkm-bacaan .angka span {{display:block;font-size:14px;line-height:1.4}}
+#jkm-nasional>p {{margin:0 0 12px;padding:12px 16px;border:1px solid var(--sempadan);border-left:4px solid var(--luar);border-radius:8px;background:var(--permukaan)}}
+#jkm-nasional .pps-snapshot {{border-left-color:var(--biru)}}
+#jkm-nasional .pps-overview strong {{display:block;font-size:clamp(19px,2.2vw,24px);line-height:1.3}}
+#jkm-nasional :is(.pps-overview,.pps-snapshot)>span {{display:block;margin-top:4px;font-size:15px;line-height:1.45}}
+#jkm-nasional details {{border:1px solid var(--sempadan);border-radius:8px;margin:0 0 10px;background:var(--bg);box-shadow:var(--bayang);min-width:0}}
+#jkm-nasional details>summary {{display:block;position:relative;padding:14px 38px 14px 14px;line-height:1.5;white-space:normal;overflow-wrap:anywhere;min-height:44px;border-radius:8px}}
+#jkm-nasional details>summary::-webkit-details-marker {{display:none}}
+#jkm-nasional details>summary::after {{content:"";position:absolute;right:16px;top:22px;width:9px;height:9px;border-right:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:rotate(45deg)}}
+#jkm-nasional details[open]>summary {{border-bottom:1px solid var(--sempadan);border-radius:8px 8px 0 0}}
+#jkm-nasional details[open]>summary::after {{transform:rotate(-135deg)}}
+#jkm-nasional details .jadual {{margin:0;max-width:100%}}
+.pps-state-name {{display:block;font-size:19px;font-weight:800;line-height:1.3;margin-bottom:9px}}
+.pps-state-metrics {{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:560px}}
+.pps-stat {{display:block;min-width:0;padding:8px 10px;border:1px solid var(--sempadan);border-radius:6px;background:var(--permukaan);overflow-wrap:anywhere}}
+.pps-stat b {{display:block;font-size:clamp(15px,2.1vw,20px);line-height:1.25;font-variant-numeric:tabular-nums}}
+.pps-stat>span {{display:block;font-size:13px;font-weight:400;line-height:1.35;margin-top:3px}}
+@media(max-width:360px) {{
+ #jkm-nasional details>summary {{padding:12px 30px 12px 12px}}
+ #jkm-nasional details>summary::after {{right:10px;top:18px}}
+ .pps-state-metrics {{gap:5px}}
+ .pps-stat {{padding:7px 5px}}
+ .pps-stat>span {{font-size:12px}}
+}}
+
 .panduan p {{margin:10px 0 14px}}
 .panduan li {{margin-bottom:8px}}
 footer p:last-child {{margin-bottom:0}}
@@ -3260,7 +3291,7 @@ footer p:last-child {{margin-bottom:0}}
   ol.hujan {{padding:8px 12px}}
   ol.hujan li {{gap:8px}}
   .panduan.kini {{outline-offset:1px}}
-  #pps>.lebar>p:not(.intro) {{padding:13px 14px}}
+  #pps>.lebar>p:not(.intro):not(.kecil) {{padding:13px 14px}}
 }}
 @media(max-width:360px) {{
   .hero h1 {{font-size:29px}}
@@ -3298,7 +3329,7 @@ footer p:last-child {{margin-bottom:0}}
   .semua tr.r-bahaya {{box-shadow:inset 4px 0 var(--bahaya)}}
   .semua tr.r-waspada th[scope=row],.semua tr.r-amaran th[scope=row],.semua tr.r-bahaya th[scope=row] {{box-shadow:none}}
   details.nd summary {{padding-inline-start:var(--ruang-sisi)}}
-  .pasang,.stesen header,.panduan,.kawasan-hasil,ol.hujan,.petunjuk,#pps>.lebar>p:not(.intro) {{padding-inline:var(--ruang-sisi)}}
+  .pasang,.stesen header,.panduan,.kawasan-hasil,ol.hujan,.petunjuk,#pps>.lebar>p:not(.intro):not(.kecil) {{padding-inline:var(--ruang-sisi)}}
   .pasang-jadual .kini {{overflow-wrap:normal}}
   .ramalan td span {{overflow-wrap:break-word}}
 }}
