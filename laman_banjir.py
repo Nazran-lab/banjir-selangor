@@ -1521,6 +1521,8 @@ def kumpul(lama=None):
             t.pop("_i", None)
     data["met"] = baca_met(bila)
     data["pps"], data["pps_info"] = baca_pps(bila)
+    from jkm_pps import collect_national
+    data["pps_nasional"], data["pps_nasional_info"] = collect_national(_ambil, dt.datetime.now(MYT), log)
     return data
 
 
@@ -2764,8 +2766,9 @@ def jana_html(data, contoh=None):
             hujan_html = "<p class='kecil'>Tiada bacaan hujan semasa yang sah. Keadaan hujan tidak dapat ditentukan.</p>"
 
     # --- PPS: data JKM tidak tersedia bukan 0 PPS; semak masa sumber.
-    from jkm_pps import render as render_jkm
-    pps_html = render_jkm(data.get("pps"), data.get("pps_info"), kini)
+    from jkm_pps import render as render_jkm, render_national
+    pps_html = "<h3>Selangor – PPS dalam rekod JKM</h3>" + render_jkm(data.get("pps"), data.get("pps_info"), kini)
+    pps_html += render_national(data.get("pps_nasional"), data.get("pps_nasional_info"), kini)
 
     # --- stesen mengikut daerah (permintaan Cloud 24 Dis 2026: satukan Semua stesen, Stesen pada paras normal
     # dan Status mengikut daerah). Satu bahagian lipat bagi setiap daerah; daerah terjejas disusun dahulu; semua daerah tertutup sehingga ditekan.
