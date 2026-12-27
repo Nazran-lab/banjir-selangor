@@ -1438,7 +1438,7 @@ def baca_pps(bila):
     return collect(_ambil, dt.datetime.now(MYT), log)
 
 
-def kumpul(lama=None):
+def kumpul(lama=None,pps_relay_path=None):
     bila = dt.datetime.now(MYT)
     data = {"dikemas_kini": _iso(bila), "sungai": [], "sungai_gagal_daerah": [], "sungai_ralat": None,
             "hujan": None, "met": None, "pps": None}
@@ -1521,8 +1521,14 @@ def kumpul(lama=None):
             t.pop("_i", None)
     data["met"] = baca_met(bila)
     data["pps"], data["pps_info"] = baca_pps(bila)
-    from jkm_pps import collect_national
-    data["pps_nasional"], data["pps_nasional_info"] = collect_national(_ambil, dt.datetime.now(MYT), log)
+    if pps_relay_path is None:
+        from jkm_pps import collect_national
+        data["pps_nasional"], data["pps_nasional_info"] = collect_national(_ambil, dt.datetime.now(MYT), log)
+    else:
+        from pps_relay import collect as collect_relay, WATERMARK
+        data["pps_nasional"], data["pps_nasional_info"], watermark = collect_relay(
+            _ambil, dt.datetime.now(MYT), log, pps_relay_path, lama)
+        if watermark is not None:data[WATERMARK] = watermark
     return data
 
 
@@ -3814,6 +3820,7 @@ def main():
     p.add_argument("--contoh", help="fail JSON data simpanan untuk pratonton")
     p.add_argument("--nota-contoh", default=None)
     p.add_argument("--sejarah", help="data.json kemas kini sebelumnya (untuk trend dan graf 24 jam)")
+    p.add_argument("--pps-relay", help="fail relay PPS terkawal; tidak digunakan secara lalai")
     a = p.parse_args()
     lama = None
     if a.sejarah and os.path.exists(a.sejarah):
@@ -3826,7 +3833,7 @@ def main():
         with open(a.contoh, encoding="utf-8") as f:
             data = json.load(f)
     else:
-        data = kumpul(lama)
+        data = kumpul(lama, pps_relay_path=a.pps_relay)
     if not data["sungai"] and data.get("sungai_ralat") and not a.contoh:
         # jangan ganti laman yang ada dengan laman kosong; laman lama kekal dengan masa kemas kininya
         log("Paras air tidak dapat dibaca; laman tidak dikemas kini")
