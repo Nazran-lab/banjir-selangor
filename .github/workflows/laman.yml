@@ -30,18 +30,44 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Ambil data kemas kini lepas (untuk trend dan graf 24 jam)
+        env:
+          PPS_RELAY_ENABLED: ${{ vars.PPS_RELAY_ENABLED }}
         run: |
           url="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/data.json"
-          if [ "$GITHUB_EVENT_NAME" = "repository_dispatch" ]; then url="${url}?sync=${GITHUB_RUN_ID}"; fi
-          curl -fsSL --max-time 30 "$url" -o sebelum.json || rm -f sebelum.json
+          if [ "$GITHUB_EVENT_NAME" = "repository_dispatch" ] || [ "$PPS_RELAY_ENABLED" = "1" ]; then url="${url}?sync=${GITHUB_RUN_ID}"; fi
+          if [ "$PPS_RELAY_ENABLED" = "1" ]; then
+            curl -fsSL -H 'Cache-Control: no-cache' --max-time 30 "$url" -o sebelum.json || rm -f sebelum.json
+          else
+            curl -fsSL --max-time 30 "$url" -o sebelum.json || rm -f sebelum.json
+          fi
+      - name: Baca fail relay PPS yang diizinkan (data sahaja)
+        if: vars.PPS_RELAY_ENABLED == '1'
+        run: |
+          # Branch data sahaja; jangan checkout, import atau laksanakan kodnya.
+          # Rujuk objek commit yang diterima dan had saiz sebelum membaca fail tetap.
+          rm -f .pps-relay.json
+          if timeout 30s git fetch --no-tags --depth=1 origin refs/heads/pps-relay-data; then
+            commit="$(git rev-parse FETCH_HEAD)"
+            object="${commit}:relay/jkm-national.json"
+            size="$(git cat-file -s "$object" 2>/dev/null || echo 0)"
+            if [ "$(git cat-file -t "$object" 2>/dev/null || true)" = blob ] && [ "$size" -gt 0 ] && [ "$size" -le 262144 ]; then
+              git show "$object" > .pps-relay.json || rm -f .pps-relay.json
+            fi
+          fi
       - name: Semak sama ada laman masih baharu
         id: semak
         env:
           PERISTIWA: ${{ github.event_name }}
+          PPS_RELAY_ENABLED: ${{ vars.PPS_RELAY_ENABLED }}
         run: |
           # Permintaan SIAR tidak mengubah had 20 minit untuk jadual biasa.
           if [ "$PERISTIWA" = "repository_dispatch" ]; then
             python3 sync_laman.py gate --event "$GITHUB_EVENT_PATH" --snapshot sebelum.json --request .sync-request.json --output "$GITHUB_OUTPUT"
+            exit
+          fi
+          # Hanya relay yang sah dan lebih baharu mencegah skip biasa.
+          if [ "$PERISTIWA" = "schedule" ] && [ "$PPS_RELAY_ENABLED" = "1" ] && python3 pps_relay.py gate --relay .pps-relay.json --previous sebelum.json; then
+            echo "langkau=tidak" >> "$GITHUB_OUTPUT"
             exit
           fi
           python3 - <<'PY'
@@ -63,7 +89,14 @@ jobs:
           PY
       - name: Jana laman dari data rasmi
         if: steps.semak.outputs.langkau != 'ya'
-        run: python3 laman_banjir.py --keluar _site --sejarah sebelum.json
+        env:
+          PPS_RELAY_ENABLED: ${{ vars.PPS_RELAY_ENABLED }}
+        run: |
+          if [ "$PPS_RELAY_ENABLED" = "1" ]; then
+            python3 laman_banjir.py --keluar _site --sejarah sebelum.json --pps-relay .pps-relay.json
+          else
+            python3 laman_banjir.py --keluar _site --sejarah sebelum.json
+          fi
       - name: Semak cerapan yang diminta dalam data jana
         if: github.event_name == 'repository_dispatch' && steps.semak.outputs.langkau != 'ya'
         run: |
