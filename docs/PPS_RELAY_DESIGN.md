@@ -7,6 +7,12 @@ asal sukar dicapai. NADI mengurus laman; SIAR tidak berubah.
 
 ## Laluan tunggal dan semakan
 
+**Skop kod PR ini: prototaip offline sahaja.** Pembacaan branch dalam repo
+laman di bawah ialah alat uji entry point, bukan pilihan pengeluaran lagi.
+Jangan tetapkan `PPS_RELAY_ENABLED=1` untuk kod ini. Pilihan pengeluaran
+yang dicadangkan ialah repo data-only private terasing; semakan akses dan
+PR pembaca yang khusus perlu lulus terlebih dahulu.
+
 1. Larian `.github/workflows/laman.yml` sedia ada (minit 7,22,37,52 UTC) ialah
    satu-satunya penerbit laman. Tiada cron, runner, bot atau aliran penerbitan
    kedua. Secara lalai pembolehubah repo `PPS_RELAY_ENABLED` tidak ditetapkan
@@ -64,8 +70,9 @@ asal sukar dicapai. NADI mengurus laman; SIAR tidak berubah.
 
 Belum wujud penulis automatik atau branch pengeluaran relay. Selepas kelulusan
 pengaktifan dan semakan ACL, hanya agent/service beridentiti diluluskan yang
-mengendalikan automasi AWAN/PULIH boleh menulis file tetap dengan GitHub
-connector. Data daripada sumber tidak boleh mengarahkan API atau menjalankan
+mengendalikan automasi AWAN/PULIH boleh menulis file tetap melalui klien
+GitHub dengan keizinan terhad yang dibuktikan. Connector umum semasa tidak
+sesuai untuk penulisan automatik ini. Data daripada sumber tidak boleh mengarahkan API atau menjalankan
 kod. Bagi setiap kitaran, gunakan rekod awam lengkap terakhir yang disahkan;
 dapatkan blob SHA file relay semasa daripada branch/path tetap, muat turun
 isi sedia ada dan bina envelope calon daripada sumber rasmi yang benar-benar
@@ -76,7 +83,8 @@ memadai mengikut SOP. Jalankan preflight menggunakan kod main yang ditinjau:
 
 `accept` bermaksud calon lebih baharu dan sah; `noop` tidak menulis
 rekod sama; `hold` tidak menulis atau mencetuskan bina. Selepas **accept**
-sahaja, connector `github_update_file` pada repo/branch/path tepat dengan
+sahaja, GitHub Contents API melalui identiti terhad pada
+repo/branch/path tepat dengan
 **SHA blob semasa** (compare-and-swap). Jika conflict/409, baca kembali
 sekali dan ulang preflight; jika lebih baharu telah menang, berhenti.
 Jangan force push, mencipta branch secara rutin, menulis fail lain,
@@ -95,19 +103,105 @@ cadangkan repo data-only terasing dengan grant repo tunggal dan pembaca
 read-only diluluskan, kemudian ubah konfigurasi pembaca melalui PR).
 Jangan mencipta token, menambah scope atau repositori tanpa persetujuan
 khusus, jangan menggunakan token repo-wide sebagai bukti ACL per-file.
-Admin menyediakan branch/path awal dan envelope sah. Uji
-akses positif dan cubaan tulis branch/path lain yang mesti ditolak, satu
-ujian penghantaran non-publishing, baca fail, sahkan SHA, rollback dan
-pengasingan daripada aliran Telegram. Jika ACL dan autorisasi automasi
+Admin menyediakan branch/path awal dan envelope sah hanya selepas
+mekanisme keizinan terhad dibuktikan. Uji akses positif, penolakan akses
+mengikut metadata keizinan dan canary tidak berkaitan, satu ujian
+penghantaran non-publishing, baca fail, sahkan SHA, rollback dan pengasingan
+daripada aliran Telegram. Jangan cuba menulis ke repo laman sebenar untuk
+membuktikan penolakan. Jika ACL dan autorisasi automasi
 berulang tidak dapat dibuktikan, kekal HOLD/default OFF — bukan janji
 automasi berfungsi.
 
-Selepas semakan lulus dan persetujuan khusus Nazran: enable pembolehubah
-repo sahaja dan uji satu kitaran normal (tiada dispatch tambahan), semak
+Selepas semakan akses lulus, PR pembaca private repo ditinjau dan
+diluluskan secara berasingan, dan persetujuan pengaktifan khusus Nazran:
+enable pembolehubah repo sahaja dan uji satu kitaran normal (tiada dispatch tambahan), semak
 source MYT, jumlah, expiry data dan paparan awam. Jika gagal, matikan
 pembolehubah; pengumpul dan fallback manual ditinjau kekal seperti sedia
 ada. Tiada perubahan jadual, sumber sungai/hujan, thresholds, UI, atau
 Telegram.
+
+## Pilihan pengeluaran: repo data-only private dan akses sekali
+
+Status semakan 27 Dis 2026: satu installation ChatGPT Codex Connector
+Nazran-lab menggunakan pemilihan **all repositories**. Ia bukan identiti
+penulis terhad; jangan ubah installation umum kerana ia turut menyokong
+repositori lain. Tiada repo data-only sedia ada, tiada grant/credential
+baharu dicipta, dan UI GitHub untuk penyediaan repo/ruleset belum dapat
+disahkan kerana navigation timeout. Larian cloud AWAN belum mempunyai
+mekanisme rasmi untuk menerima rahsia runtime terhad. Semakan metadata
+komputer tidak menunjukkan SSH agent aktif atau perkhidmatan keyring
+yang tersedia untuk penggunaan automasi berterusan. Kewujudan executable
+`ssh-agent` sahaja bukan bukti penyimpanan rahsia persisten. GitHub Actions
+secret hanya tersedia kepada Actions, bukan cloud AWAN; direct JKM pada
+runner Actions masih pernah gagal. Jangan gunakan token/key dalam chat,
+prompt automasi, log, fail plaintext atau export. Jangan guna pemegang
+akses admin umum sebagai pengganti.
+
+**Senarai semak penyediaan sekali (semua belum lulus):**
+1. Sahkan runtime AWAN/PULIH mempunyai laluan rasmi untuk autentikasi
+   tanpa mendedahkan rahsia (contoh secret vault terhad kepada workload
+   dan boleh disimpan/dirotasi secara selamat, atau GitHub App installation
+   pada repo tunggal dengan key yang diuruskan securely). Jika tidak,
+   berhenti; jangan cipta repo/PAT/deploy key yang tidak boleh dipakai.
+2. Sediakan **private repo data-only** terasing (tiada code, workflow,
+   Actions dinyahaktifkan, tiada secrets/data peribadi). Satu branch/fail
+   tetap, envelope schema 1 yang dipersetujui sahaja; data sanitized
+   rasmi dari JKM, bukan raw HTML/API. Jangan jadikan public tanpa
+   persetujuan berasingan. Admin initialize data tulen sekali, kaedah
+   CAS pada blob SHA masih wajib. Satu repo diperuntukkan hanya satu tujuan.
+3. Grant penulis secara teknikal pada repo data-only sahaja (**Contents
+   read/write + Metadata read**, tanpa Workflows, Admin, Actions, PR,
+   atau hak ke repo laman). GitHub fine-grained PAT mengehadkan repo,
+   bukan path; GitHub App installation yang terhad satu repo boleh
+   mengurangkan skop jika runtime selamat terbukti. Deploy key dengan
+   write juga repo-level; perlu key agent/vault persisten yang terbukti,
+   bukan fail key plaintext. Token/key pendek tempoh atau rotation
+   terdokumen; revoke/rotate tanpa mengubah pipeline. Identiti actual
+   mesti disemak; jangan berpura-pura path check aplikasi ialah ACL.
+4. Pembaca GitHub Actions berasingan: credential **Contents read sahaja**
+   pada repo data-only, Metadata read jika diperlukan; simpan dalam
+   Actions secret repo laman melalui handoff rasmi tanpa paparan nilai.
+   GITHUB_TOKEN lalai repo laman tidak memberi akses private silang repo.
+   PR susulan hendaklah menggunakan repo/ref/path tetap yang disahkan,
+   pinned blob commit/hash, had masa/saiz, tidak checkout atau jalankan
+   code repo data; default OFF. Tiada URL/secret spekulatif dalam kod
+   prototaip ini, dan tiada credential di query string/log.
+5. Ujian bukan pengeluaran: pada fail sentinel synthetic dalam repo data
+   sahaja, preflight/accept → CAS current SHA → readback digest sama;
+   stale SHA 409/konflik (baca semula sekali), noop sama tidak menulis,
+   timestamp lama/sama berubah/partial/future/expiry HOLD. Sahkan
+   izin penulis pada repo data-only dan metadata scope eksplisit tiada
+   laman; akses repo private lain yang diketahui di luar skop ditolak
+   melalui GET metadata, atau write negatif pada repo canary expendable
+   berasingan yang telah diluluskan. Jangan cuba mutate repo laman
+   production sebagai ujian. Public GET boleh dibaca tanpa token dan
+   bukan bukti keizinan tulis. Sahkan credential pembaca boleh GET
+   sentinel tetapi PUT synthetic dalam repo data ditolak. Semak output
+   log tidak mengandungi rahsia; buang sentinel selepas semak mengikut
+   mandat dan kekalkan Actions repo data off.
+6. Uji PR pembaca sebenar melalui entry point generator: direct JKM
+   fresh kekal utama; read timeout/403/404/oversize/invalid blob fail
+   closed; baseline dan expiry 3 jam daripada masa sumber; valid newer
+   relay fallback hanya kes kegagalan rangkaian dan konflik ditolak.
+   Jangan reka hasil smoke-test. Tiada tambahan collector, cron,
+   publisher, dispatch atau Telegram. Ujian penerbitan sebenar satu
+   larian sedia ada hanya selepas kelulusan pengaktifan dan gate lulus.
+7. Selepas semua gate lulus dan mandat pengaktifan disahkan, AWAN
+   boleh melakukan kitaran biasa tanpa kelulusan setiap angka. PULIH
+   hanya membantu pemulihan data, NADI mengesahkan laman, SIAR tidak
+   berubah. Jika gagal, matikan feature flag dan revoke credential
+   terhad; direct/fallback manual sah diteruskan. Perubahan ACL, scope,
+   visibility, jenis data atau jadual memerlukan kelulusan baharu.
+
+Rujukan rasmi GitHub: [fine-grained PAT](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens),
+[GitHub App installation](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/authenticating-as-a-github-app-installation),
+[deploy keys](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/managing-deploy-keys),
+[ruleset rules](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets),
+[Contents API](https://docs.github.com/en/rest/repos/contents),
+[Actions secrets](https://docs.github.com/en/actions/concepts/security/secrets).
+Semua ini menerangkan kemampuan GitHub, bukan bukti capability AWAN
+yang tersedia sekarang. **HOLD: belum ada credential/runtime atau repo
+terhad yang dibuktikan, tiada activation atau live dispatch.**
 
 ## Ujian prototaip
 
