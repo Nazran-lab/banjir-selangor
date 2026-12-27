@@ -1,6 +1,9 @@
 name: Kemas kini laman banjir
 
 on:
+  push:
+    branches: [main]
+    paths: ['jkm_national_snapshot.json']
   schedule:
     # GitHub sering melewatkan atau melangkau jadual pada minit :00 dan :30
     # kerana pelayannya sibuk. Empat masa di luar waktu sibuk ini menjadi
@@ -32,7 +35,7 @@ jobs:
       - name: Ambil data kemas kini lepas (untuk trend dan graf 24 jam)
         run: |
           url="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/data.json"
-          if [ "$GITHUB_EVENT_NAME" = "repository_dispatch" ]; then url="${url}?sync=${GITHUB_RUN_ID}"; fi
+          if [ "$GITHUB_EVENT_NAME" = "repository_dispatch" ] || [ "$GITHUB_EVENT_NAME" = "push" ] || [ "$GITHUB_EVENT_NAME" = "schedule" ]; then url="${url}?sync=${GITHUB_RUN_ID}"; fi
           curl -fsSL --max-time 30 "$url" -o sebelum.json || rm -f sebelum.json
       - name: Semak sama ada laman masih baharu
         id: semak
@@ -44,10 +47,20 @@ jobs:
             python3 sync_laman.py gate --event "$GITHUB_EVENT_PATH" --snapshot sebelum.json --request .sync-request.json --output "$GITHUB_OUTPUT"
             exit
           fi
+          if [ "$PERISTIWA" = "push" ]; then
+            if python3 pps_publish.py gate --previous sebelum.json; then
+              printf 'langkau=tidak\npps_segera=ya\n' >> "$GITHUB_OUTPUT"
+            else
+              echo 'langkau=ya' >> "$GITHUB_OUTPUT"
+            fi
+            exit
+          fi
           python3 - <<'PY'
           import json, os
+          import pps_publish
           from datetime import datetime, timezone
           langkau = "tidak"
+          pps_segera = "tidak"
           if os.environ.get("PERISTIWA") == "schedule" and os.path.exists("sebelum.json"):
               try:
                   t = json.load(open("sebelum.json")).get("dikemas_kini", "")
@@ -55,15 +68,23 @@ jobs:
                   print(f"Data laman berumur {umur:.0f} minit")
                   if 0 <= umur < 20:
                       langkau = "ya"
+                      # Hanya snapshot PPS lengkap yang lebih baharu boleh
+                      # mengatasi skip. Larian jadual biasa >=20 min kekal.
+                      if pps_publish.gate("sebelum.json", datetime.now(timezone.utc)):
+                          langkau = "tidak"
+                          pps_segera = "ya"
               except Exception as e:
                   print("Tidak dapat baca masa data lepas:", e)
           print("Langkau larian ini:", langkau)
           with open(os.environ["GITHUB_OUTPUT"], "a") as f:
-              f.write(f"langkau={langkau}\n")
+              f.write(f"langkau={langkau}\npps_segera={pps_segera}\n")
           PY
       - name: Jana laman dari data rasmi
         if: steps.semak.outputs.langkau != 'ya'
         run: python3 laman_banjir.py --keluar _site --sejarah sebelum.json
+      - name: Sahkan penerbitan segera PPS
+        if: steps.semak.outputs.pps_segera == 'ya' && steps.semak.outputs.langkau != 'ya'
+        run: python3 pps_publish.py verify --previous sebelum.json --generated _site/data.json
       - name: Semak cerapan yang diminta dalam data jana
         if: github.event_name == 'repository_dispatch' && steps.semak.outputs.langkau != 'ya'
         run: |
