@@ -261,22 +261,20 @@ def render(rows,info,now):
     def guard(content):
         # Static pages can remain open or cached after build; no network request.
         return (f"<div id='jkm-bacaan' data-masa='{e(source)}'>{content}</div>"
-                "<p id='jkm-lapuk' hidden role='status'><strong>Data JKM sudah lapuk atau masa tidak dapat disahkan.</strong> Jumlah semasa tidak diketahui; semak pautan rasmi di bawah.</p>"
+                "<p id='jkm-lapuk' hidden role='status'><strong>Tiada rekod PPS semasa untuk dipaparkan.</strong> Semak sumber rasmi JKM.</p>"
                 "<script>(()=>{const x=document.getElementById('jkm-bacaan'),y=document.getElementById('jkm-lapuk');"
                 "if(!x||!y)return;const f=()=>{const a=Date.now()-Date.parse(x.dataset.masa);const lapuk=!Number.isFinite(a)||a<0||a>10800000;x.hidden=lapuk;y.hidden=!lapuk};f();setInterval(f,60000)})()</script>")
     stamp=(as_time(source).strftime("%d/%m/%Y %H:%M MYT") if as_time(source) else "tidak tersedia")
-    checked=(as_time(meta.get("masa_semakan")).strftime("%d/%m/%Y %H:%M MYT") if as_time(meta.get("masa_semakan")) else "tidak tersedia")
     foot=(f"<p class='kecil'>Sumber: <a href='{e(LANDING)}'>InfoBencana JKM – Selangor</a>. "
-          f"Kemas kini JKM: {e(stamp)}. Semakan laman: {e(checked)}. "
-          f"Had kesegaran paparan: {MAX_HOURS} jam (bukan piawaian rasmi JKM). Senarai ini merangkumi semua bencana dalam rekod JKM, bukan banjir sahaja.</p>")
+          f"Masa sumber JKM: {e(stamp)}. Semua bencana, bukan banjir sahaja. "
+          f"Had paparan: {MAX_HOURS} jam dari masa sumber (bukan piawaian rasmi JKM).</p>")
     state=meta.get("status")
     if not is_fresh(source,now) or state not in ("semasa","separa"):
-        return (f"<p><strong>Status PPS belum dapat disahkan.</strong> {e(meta.get('sebab') or 'Data sumber tidak semasa atau tidak tersedia')}. "
-                "Jumlah PPS, keluarga dan mangsa tidak tersedia; keadaan ini tidak bermaksud 0 PPS atau tiada bencana.</p>"+foot)
+        return ("<p><strong>Status PPS belum dapat disahkan.</strong> Jumlah PPS, keluarga dan mangsa tidak tersedia; bukan bermaksud 0 PPS atau tiada bencana.</p>"+foot)
     if not isinstance(rows,list) or not rows:
         return "<p>Senarai PPS belum dapat disahkan. Tiada jumlah dipaparkan.</p>"+foot
     if not all(isinstance(r,dict) and r.get('nama') and r.get('daerah') for r in rows):
-        return "<p>Senarai PPS tidak lengkap. Tiada jumlah dipaparkan.</p>"+foot
+        return "<p>Jumlah PPS belum tersedia dalam rekod sumber.</p>"+foot
     def number(v):
         n=count(v)
         return f"{n:,}" if n is not None else "Tidak tersedia"
@@ -290,7 +288,7 @@ def render(rows,info,now):
         total+=(f"<div><b>{number(v)}</b><span>{title}</span></div>" if v is not None else f"<div><strong>Tidak tersedia</strong><br><span>Jumlah {title}</span></div>")
     total+="</div>"
     if partial:
-        total="<p><strong>Data separa.</strong> "+e(meta.get("sebab") or "Jumlah belum lengkap")+". Angka yang tidak tersedia bukan sifar.</p>"+total
+        total="<p><strong>Rekod separa.</strong> Angka yang tidak tersedia bukan sifar.</p>"+total
     cols=("PPS","Daerah","Mukim","Dibuka (JKM)","Keluarga","Mangsa")
     body=[]
     for r in rows:
@@ -411,14 +409,14 @@ def render_national(rows,info,now):
     source=meta.get("masa_sumber");check_t=as_time(meta.get("masa_semakan"));t=as_time(now)
     if check_t and t and check_t>t:now=check_t
     stamp=as_time(source).strftime("%d/%m/%Y %H:%M MYT") if as_time(source) else "tidak tersedia"
-    foot=f"<p class='kecil'>Sumber: <a href='{e(LANDING_NATIONAL)}'>InfoBencana JKM – Malaysia</a>. Kemas kini sumber nasional: {e(stamp)}; masa setiap PPS tidak diperoleh. Semua bencana, bukan banjir sahaja. Jenis bencana setiap PPS tidak tersedia. Negeri yang tiada dalam senarai bukan semestinya sifar PPS. Angka di bawah tidak ditambah kepada angka Selangor di atas.</p>"
+    foot=f"<p class='kecil'>Sumber: <a href='{e(LANDING_NATIONAL)}'>InfoBencana JKM – Malaysia</a>. Masa sumber nasional: {e(stamp)} (masa senarai, bukan setiap PPS). Semua bencana (bukan banjir sahaja); jenis bagi setiap PPS tidak dinyatakan. Negeri yang tiada dalam senarai bukan semestinya sifar PPS. Angka Malaysia tidak ditambah pada angka Selangor.</p>"
     heading="<h3>Malaysia – PPS dalam senarai JKM</h3>"
     if not is_fresh(source,now) or meta.get("status") not in ("semasa","separa") or not isinstance(rows,list) or not rows:
-        return heading+"<p><strong>Senarai PPS Malaysia belum dapat disahkan.</strong> Tiada jumlah semasa ditunjukkan.</p>"+foot
+        return heading+"<p><strong>Jumlah PPS Malaysia belum tersedia dalam rekod sumber.</strong></p>"+foot
     groups={}
     for r in rows:
         if not isinstance(r,dict) or not all(r.get(k) for k in ("idnegeri","negeri","daerah","nama")):
-            return heading+"<p>Senarai PPS Malaysia tidak lengkap; angka tidak ditunjukkan.</p>"+foot
+            return heading+"<p>Jumlah PPS Malaysia belum tersedia dalam rekod sumber.</p>"+foot
         groups.setdefault((r["idnegeri"],r["negeri"].casefold()),[]).append(r)
     def n(v):return f"{v:,}" if v is not None else "Tidak tersedia"
     def total(rs,f):
@@ -439,9 +437,9 @@ def render_national(rows,info,now):
         cards.append(f"<details><summary>{summary}</summary>{table}</details>")
     notice=f"<p class='pps-overview'><strong>{len(rows)} PPS tersenarai di {len(groups)} negeri</strong><span>Dalam respons sumber; bukan jumlah keseluruhan negara.</span></p>"
     if meta.get("mod_sumber")=="salinan_github":
-        notice=(f"<p class='pps-snapshot'><strong>Salinan rekod rasmi JKM – masa sumber {e(stamp)}.</strong><span> Capaian langsung gagal; ini bukan bacaan langsung. Semak sumber rasmi untuk angka terkini.</span></p>"+notice)
-    if meta.get("status")=="separa":notice+="<p>Data separa; angka yang tidak tersedia bukan sifar.</p>"
+        notice=(f"<p class='pps-snapshot'><strong>Rekod rasmi JKM (salinan) · Setakat {e(stamp)}.</strong><span>Semak sumber rasmi untuk kemas kini.</span></p>"+notice)
+    if meta.get("status")=="separa":notice+="<p>Rekod separa; angka yang tidak tersedia bukan sifar.</p>"
     content=notice+"".join(cards)
-    guard=(f"<div id='jkm-nasional' data-masa='{e(source)}'>{content}</div><p id='jkm-nasional-lapuk' hidden role='status'>Data PPS Malaysia sudah lapuk; semak sumber rasmi.</p>"
+    guard=(f"<div id='jkm-nasional' data-masa='{e(source)}'>{content}</div><p id='jkm-nasional-lapuk' hidden role='status'>Tiada rekod PPS Malaysia semasa untuk dipaparkan. Semak sumber rasmi JKM.</p>"
            "<script>(()=>{const x=document.getElementById('jkm-nasional'),y=document.getElementById('jkm-nasional-lapuk');if(!x||!y)return;const f=()=>{const a=Date.now()-Date.parse(x.dataset.masa);const lapuk=!Number.isFinite(a)||a<0||a>10800000;x.hidden=lapuk;y.hidden=!lapuk};f();setInterval(f,60000)})()</script>")
     return heading+guard+foot
