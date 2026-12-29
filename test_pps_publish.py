@@ -36,6 +36,15 @@ class PPSPublish(unittest.TestCase):
         self.put(self.previous,self.rows,self.info)
         self.assertFalse(pp.gate(self.previous,self.now))
         self.assertFalse(pp.verify(self.previous,self.gen,self.now))
+    def test_historical_baseline_never_fresh_candidate(self):
+        historic=copy.deepcopy(self.info);historic["status"]="lapuk"
+        historic["masa_sumber"]=(self.src-dt.timedelta(hours=4)).isoformat(timespec="minutes")
+        self.put(self.previous,self.rows,historic)
+        self.assertTrue(pp.gate(self.previous,self.now))
+        self.assertTrue(pp.verify(self.previous,self.gen,self.now))
+        self.assertIsNone(pp.record(self.rows,historic,self.now))
+        self.put(self.gen,self.rows,historic)
+        self.assertFalse(pp.verify(self.previous,self.gen,self.now))
     def test_same_time_changed_and_older(self):
         a=copy.deepcopy(self.rows);i=copy.deepcopy(self.info)
         a[0]["mangsa"]+=1;i["mangsa_sumber_nasional"]+=1
