@@ -223,6 +223,8 @@ class NationalFallback(unittest.TestCase):
         absent=not any(str(x["idnegeri"])=="10" or x["negeri"].casefold()=="selangor" for x in raw["rows"])
         self.assertEqual("Tiada PPS Selangor tersenarai." in h,absent);self.assertIn("Data setakat "+source.strftime("%d/%m/%Y %H:%M MYT"),h);self.assertNotIn("0 PPS",h)
         self.assertNotIn("Tiada PPS Selangor tersenarai",jkm.render(None,None,expired,r,i))
+        self.assertEqual("class='pps-list-absence'" in h,absent)
+        self.assertNotIn("pps-list-absence",jkm.render(None,None,expired,r,i))
         self.assertIsNone(jkm.collect_national(mock.Mock(side_effect=TimeoutError()),expired,snapshot_path=p)[0])
         summary=jkm.render_national(r,i,now)
         self.assertIn("Jumlah keseluruhan dalam senarai JKM",summary);self.assertIn(f"{len(states)} negeri tersenarai",summary)
@@ -362,6 +364,19 @@ class Generation(unittest.TestCase):
                 self.assertIn("class='pps-filter' hidden",h)
                 self.assertIn("grid-template-columns:minmax(145px,.75fr)",h)
                 self.assertIn("pps-filter-controls {grid-template-columns:minmax(0,1fr)",h)
+                # Approved PPS-only theme: semantic neutral absence, flat hero,
+                # all three existing state metrics and keyboard/touch controls.
+                self.assertIn("#pps #jkm-bacaan>p.pps-list-absence",h)
+                self.assertNotIn("#pps #jkm-bacaan>p:only-child::before",h)
+                self.assertIn("background:#0b3d7a;box-shadow:none",h)
+                self.assertIn("min-height:46px",h)
+                self.assertIn("#pps #jkm-nasional details>summary:focus-visible",h)
+                self.assertIn("#pps #jkm-nasional details .pps-state-metrics {display:contents}",h)
+                self.assertIn("#pps #jkm-nasional details .pps-stat:nth-child(1) {grid-area:2/1",h)
+                self.assertIn("#pps #jkm-nasional details .pps-stat:nth-child(2) {grid-area:2/2",h)
+                self.assertIn("#pps #jkm-nasional details .pps-stat:nth-child(3) {grid-area:1/2",h)
+                self.assertIn("#pps #jkm-nasional .pps-filter-controls {grid-template-columns:minmax(0,1fr) auto",h)
+                self.assertNotIn("class='pps-list-absence'",h)
 
                 self.assertIn("Sumber: <a href=",h);self.assertIn("Data setakat",h);self.assertNotIn("salinan",h.casefold())
                 self.assertIn("Pahang",h);self.assertEqual(v["pps_nasional"][0]["negeri"],"Pahang")
