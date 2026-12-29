@@ -314,7 +314,7 @@ def render(rows,info,now,national_rows=None,national_info=None):
             source=national_info["masa_sumber"]
             stamp=as_time(source).strftime("%d/%m/%Y %H:%M MYT")
             foot=f"<p class='kecil'>Sumber: <a href='{e(LANDING_NATIONAL)}'>JKM – senarai Malaysia</a> | Data setakat {e(stamp)}.</p>"
-            return guard("<p><strong>Tiada PPS Selangor tersenarai.</strong></p>")+foot
+            return guard("<p class='pps-list-absence'><strong>Tiada PPS Selangor tersenarai.</strong></p>")+foot
         return ("<p><strong>Data belum tersedia.</strong></p>"+foot)
     if not isinstance(rows,list) or not rows:
         return "<p><strong>Data belum tersedia.</strong></p>"+foot
