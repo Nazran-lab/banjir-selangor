@@ -3499,15 +3499,15 @@ footer {{background:linear-gradient(118deg,#12719a 0%,#0f4c70 42%,#0b2a44 100%);
  #pps #jkm-nasional details .pps-stat {{gap:2px 4px}}
 }}
 /* Neutral grouping: generic wrappers create no layout boxes below desktop. */
-#cuaca .met-side {{display:contents}}
+#cuaca .met-side,.desktop-river-group {{display:contents}}
 /* Desktop dashboard only: preserve content, reading order and all mobile styles. */
 @media screen and (min-width:1280px) {{
-  body {{display:grid;grid-template-columns:minmax(16px,1fr) minmax(0,min(46vw,740px)) minmax(0,min(46vw,740px)) minmax(16px,1fr);grid-auto-flow:row dense;gap:12px;background:light-dark(#f4f6fa,#111a23)}}
+  body {{display:grid;grid-template-columns:minmax(16px,1fr) minmax(0,min(46vw,740px)) minmax(0,min(46vw,740px)) minmax(16px,1fr);grid-auto-flow:row;gap:12px;background:light-dark(#f4f6fa,#111a23)}}
   body>.top,body>.contoh,body>footer {{grid-column:1/-1}}
   body>.top .lebar,body>.top nav.scroll,body>footer .lebar {{max-width:1492px}}
   body>.band {{grid-column:2/4;min-width:0;align-self:start;padding:18px 20px;border-radius:11px}}
-  body>.band:not(.hero):not(footer) {{background:var(--bg);border:1px solid var(--sempadan);box-shadow:var(--bayang)}}
-  body>.band>.lebar {{max-width:none}}
+  body>.band:not(.hero):not(footer),.desktop-river-group>.band:not(.hero):not(footer) {{background:var(--bg);border:1px solid var(--sempadan);box-shadow:var(--bayang)}}
+  body>.band>.lebar,.desktop-river-group>.band>.lebar {{max-width:none}}
   body>.band.hero {{padding:20px 24px;border-top:4px solid var(--a)}}
   body>.band.hero .lebar {{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px}}
   body>.band.hero h1 {{font-size:clamp(30px,2.7vw,41px);margin:9px 0}}
@@ -3516,29 +3516,30 @@ footer {{background:linear-gradient(118deg,#12719a 0%,#0f4c70 42%,#0b2a44 100%);
   body>.band.hero .utama {{padding:14px 18px}}
   body>.band.hero .skala {{margin-top:9px;gap:8px}}
   body>.band.hero .skala li {{padding:8px 10px 10px}}
-  body>.band h2.bahagian {{font-size:clamp(23px,1.9vw,28px);line-height:1.2}}
-  body>.band .intro {{max-width:none;margin-bottom:12px;font-size:15px;line-height:1.5}}
-  /* Combine compact exception and district panels in the existing DOM order,
-     map spans both rows; opening a district grants its detailed table the
-     entire width and moves the map under it. No controls or rows are hidden. */
-  body:has(>#kawasan):not(:has(>#semua details.nd[open]))>#sungai,
-  body:has(>#kawasan):not(:has(>#semua details.nd[open]))>#semua {{grid-column:2}}
-  body:not(:has(>#semua details.nd[open]))>#kawasan {{grid-column:3;grid-row:span 2}}
-  body:has(>#semua details.nd[open])>#kawasan {{grid-column:2/4}}
-  body>#sungai .grid {{grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px}}
-  body>#sungai aside.nota-sumber {{margin-top:12px;padding:12px 14px}}
-  body>#sungai .stesen .graf svg {{height:88px}}
-  body>#semua details.nd summary {{padding:9px 34px 9px 12px;gap:4px 8px}}
-  body>#semua details.nd .jadual {{max-width:100%;overflow-x:auto}}
-  body>#semua .d-ringkas {{margin-bottom:10px;padding:10px 12px;font-size:14px}}
-  body>#kawasan #peta {{height:clamp(360px,53vh,530px);margin-bottom:10px}}
-  body>#kawasan .kawasan-alat {{margin-bottom:12px}}
-  body>#kawasan .petunjuk {{padding:9px 11px;gap:5px 10px}}
+  body>.band h2.bahagian,.desktop-river-group>.band h2.bahagian {{font-size:clamp(23px,1.9vw,28px);line-height:1.2}}
+  body>.band .intro,.desktop-river-group>.band .intro {{max-width:none;margin-bottom:12px;font-size:15px;line-height:1.5}}
+  /* Explicit section areas preserve DOM order without dense backfilling.
+     When details expand, all three sections use full-width sequential rows. */
+  .desktop-river-group {{grid-column:2/4;align-self:start;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}}
+  .desktop-river-group>.band {{min-width:0;align-self:start;padding:18px 20px;border-radius:11px}}
+  .desktop-river-group:has(>#kawasan):not(:has(>#semua details.nd[open])) {{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"sungai kawasan" "semua kawasan"}}
+  .desktop-river-group:has(>#kawasan):not(:has(>#semua details.nd[open]))>#sungai {{grid-area:sungai}}
+  .desktop-river-group:has(>#kawasan):not(:has(>#semua details.nd[open]))>#semua {{grid-area:semua}}
+  .desktop-river-group:has(>#kawasan):not(:has(>#semua details.nd[open]))>#kawasan {{grid-area:kawasan}}
+  .desktop-river-group>#sungai .grid {{grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px}}
+  .desktop-river-group>#sungai aside.nota-sumber {{margin-top:12px;padding:12px 14px}}
+  .desktop-river-group>#sungai .stesen .graf svg {{height:88px}}
+  .desktop-river-group>#semua details.nd summary {{padding:9px 34px 9px 12px;gap:4px 8px}}
+  .desktop-river-group>#semua details.nd .jadual {{max-width:100%;overflow-x:auto}}
+  .desktop-river-group>#semua .d-ringkas {{margin-bottom:10px;padding:10px 12px;font-size:14px}}
+  .desktop-river-group>#kawasan #peta {{height:clamp(360px,53vh,530px);margin-bottom:10px}}
+  .desktop-river-group>#kawasan .kawasan-alat {{margin-bottom:12px}}
+  .desktop-river-group>#kawasan .petunjuk {{padding:9px 11px;gap:5px 10px}}
   /* The weather map/warnings and forecast are independent compact columns;
      hourly rain follows in its own full-width row, not a nearly empty column. */
   body>#cuaca .dua {{display:block}}
-  body>#cuaca .dua>div:first-child {{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:start;gap:12px 18px}}
-  body>#cuaca .dua>div:first-child:has(.met-side:first-of-type:empty) {{grid-template-columns:minmax(0,1fr)}}
+  body>#cuaca .dua>div:first-child {{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:12px 18px}}
+  body>#cuaca .dua>div.met-split {{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}}
   body>#cuaca .dua>div:first-child>h2,body>#cuaca .dua>div:first-child>p.intro {{grid-column:1/-1;margin-bottom:0}}
   body>#cuaca .met-side {{display:block;min-width:0}}
   body>#cuaca .met-side .met-peta {{margin-bottom:10px}}
@@ -3594,6 +3595,7 @@ footer {{background:linear-gradient(118deg,#12719a 0%,#0f4c70 42%,#0b2a44 100%);
 
 {pasang_html}
 
+<div class="desktop-river-group">
 <section class="band" id="sungai">
   <div class="lebar">
     <h2 class="bahagian">Stesen yang melebihi paras normal</h2>
@@ -3613,10 +3615,11 @@ footer {{background:linear-gradient(118deg,#12719a 0%,#0f4c70 42%,#0b2a44 100%);
 </section>
 
 {peta_html}
+</div>
 
 <section class="band alt" id="cuaca">
   <div class="lebar dua">
-    <div>
+    <div{' class="met-split"' if (met_peta or amaran_met) and ramalan else ''}>
       <h2 class="bahagian">Amaran dan ramalan cuaca</h2>
       <p class="intro">Daripada MetMalaysia melalui data terbuka kerajaan.</p>
       <div class="met-side met-observasi">{met_peta}{met_amaran}</div>
