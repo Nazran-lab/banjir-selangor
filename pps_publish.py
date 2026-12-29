@@ -33,7 +33,7 @@ def record(rows,info,now,*,historical=False):
     try:
         t=jkm.as_time(info.get("masa_sumber"));n=jkm.as_time(now)
         if not t or not n or t>n:return None
-        totals=jkm.national_list_totals(rows,info,t if historical else now)
+        totals=jkm.national_historical_totals(rows,info,now) if historical else jkm.national_list_totals(rows,info,now)
         if totals is None or not jkm.positive_id(info.get("musim_utama")):return None
         if any(not isinstance(r,dict) or set(r)!=ROW_KEYS or not all(jkm.positive_id(r[k])==r[k] for k in ("id","idnegeri","seasonmain_id","season_id")) or any(type(r[k]) is not int or r[k]<0 for k in ("keluarga","mangsa")) for r in rows):return None
         ordered=sorted(rows,key=lambda r:(r["idnegeri"],r["season_id"],r["id"]))
