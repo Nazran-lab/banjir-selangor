@@ -2085,11 +2085,11 @@ def _kad_stesen(s, kini, sej):
         trend = f'<p class="trend {arah}">{teks} sejak pukul {_jam((dt.datetime.fromisoformat(s["masa"]) - dt.timedelta(hours=j)).isoformat())}</p>'
     return f"""<article class="stesen {aras}">
   <header><span class="label">{LABEL[s['aras']]}</span><span class="paras">{_m(s['paras'])}</span></header>
-  <h3>{e(s['nama'])}</h3>
-  <p class="lokasi">{e(_lokasi(s))}</p>
-  {_tolok(s)}
+  <div class="stesen-fakta"><h3>{e(s['nama'])}</h3>
+  <p class="lokasi">{e(_lokasi(s))}</p></div>
+  <div class="stesen-ukur">{_tolok(s)}
   {f'<p class="jarak">{jarak}</p>' if jarak else ''}
-  {trend}
+  {trend}</div>
   {_graf(s, sej)}
   {''.join('<p class="kembar">Sensor kedua di lokasi ini: ' + e(x) + '</p>' for x in _ayat_kembar(s, kini))}
   <p class="masa">Bacaan pada pukul {e(_masa_penuh(s['masa'], kini))}{', JPS Malaysia' if s.get('sumber') == 'pib' else ''}</p>
@@ -3499,7 +3499,8 @@ footer {{background:linear-gradient(118deg,#12719a 0%,#0f4c70 42%,#0b2a44 100%);
  #pps #jkm-nasional details .pps-stat {{gap:2px 4px}}
 }}
 /* Neutral grouping: generic wrappers create no layout boxes below desktop. */
-#cuaca .met-side,.desktop-river-group {{display:contents}}
+#cuaca .met-side,.desktop-river-group,.stesen-fakta,.stesen-ukur {{display:contents}}
+#sungai .stesen h3,#sungai .stesen .lokasi {{overflow-wrap:anywhere}}
 /* Desktop dashboard only: preserve content, reading order and all mobile styles. */
 @media screen and (min-width:1280px) {{
   body {{display:grid;grid-template-columns:minmax(16px,1fr) minmax(0,min(46vw,740px)) minmax(0,min(46vw,740px)) minmax(16px,1fr);grid-auto-flow:row;gap:12px;background:light-dark(#f4f6fa,#111a23)}}
@@ -3526,7 +3527,20 @@ footer {{background:linear-gradient(118deg,#12719a 0%,#0f4c70 42%,#0b2a44 100%);
   .desktop-river-group:has(>#kawasan):not(:has(>#semua details.nd[open]))>#sungai {{grid-area:sungai}}
   .desktop-river-group:has(>#kawasan):not(:has(>#semua details.nd[open]))>#semua {{grid-area:semua}}
   .desktop-river-group:has(>#kawasan):not(:has(>#semua details.nd[open]))>#kawasan {{grid-area:kawasan}}
-  .desktop-river-group>#sungai .grid {{grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px}}
+  /* Multiple exceptions use a full-width band, with district/map below.
+     Dense packing is not used; severity/DOM order remains unchanged. */
+  .desktop-river-group:has(>#kawasan):has(>#sungai .grid>.stesen:nth-child(2)):not(:has(>#semua details.nd[open])) {{grid-template-areas:"sungai sungai" "semua kawasan"}}
+  .desktop-river-group>#sungai .grid {{grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px;container-type:inline-size}}
+  .desktop-river-group>#sungai .grid:has(>.stesen:nth-child(2):last-child) {{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .desktop-river-group>#sungai .grid:has(>.stesen:nth-child(3):last-child) {{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  .desktop-river-group>#sungai .grid:has(>.stesen:nth-child(4):last-child) {{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .desktop-river-group>#sungai .grid>.stesen:only-child {{width:100%;max-width:850px;justify-self:start}}
+  @container (min-width:520px) {{
+    .desktop-river-group>#sungai .grid>.stesen:only-child {{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:start;column-gap:12px}}
+    .desktop-river-group>#sungai .grid>.stesen:only-child>header,.desktop-river-group>#sungai .grid>.stesen:only-child>.graf,.desktop-river-group>#sungai .grid>.stesen:only-child>.kembar,.desktop-river-group>#sungai .grid>.stesen:only-child>.masa {{grid-column:1/-1}}
+    .desktop-river-group>#sungai .grid>.stesen:only-child>.stesen-fakta,.desktop-river-group>#sungai .grid>.stesen:only-child>.stesen-ukur {{display:block;min-width:0}}
+    .desktop-river-group>#sungai .grid>.stesen:only-child>.stesen-ukur {{padding-top:2px}}
+  }}
   .desktop-river-group>#sungai aside.nota-sumber {{margin-top:12px;padding:12px 14px}}
   .desktop-river-group>#sungai .stesen .graf svg {{height:88px}}
   .desktop-river-group>#semua details.nd summary {{padding:9px 34px 9px 12px;gap:4px 8px}}
