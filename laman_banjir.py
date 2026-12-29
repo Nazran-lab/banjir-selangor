@@ -3498,35 +3498,60 @@ footer {{background:linear-gradient(118deg,#12719a 0%,#0f4c70 42%,#0b2a44 100%);
  #pps #jkm-nasional details>summary::after {{right:12px;top:50%}}
  #pps #jkm-nasional details .pps-stat {{gap:2px 4px}}
 }}
-/* Desktop dashboard only: preserve markup, reading order and every mobile rule. */
+/* Neutral grouping: generic wrappers create no layout boxes below desktop. */
+#cuaca .met-side {{display:contents}}
+/* Desktop dashboard only: preserve content, reading order and all mobile styles. */
 @media screen and (min-width:1280px) {{
-  body {{display:grid;grid-template-columns:minmax(20px,1fr) minmax(0,min(42vw,700px)) minmax(0,min(49vw,850px)) minmax(20px,1fr);gap:18px;background:light-dark(#f4f6fa,#111a23)}}
+  body {{display:grid;grid-template-columns:minmax(16px,1fr) minmax(0,min(46vw,740px)) minmax(0,min(46vw,740px)) minmax(16px,1fr);grid-auto-flow:row dense;gap:12px;background:light-dark(#f4f6fa,#111a23)}}
   body>.top,body>.contoh,body>footer {{grid-column:1/-1}}
-  body>.top .lebar,body>.top nav.scroll,body>footer .lebar {{max-width:1550px}}
-  body>.band {{grid-column:2/4;min-width:0;align-self:start;padding:24px 26px;border-radius:14px}}
+  body>.top .lebar,body>.top nav.scroll,body>footer .lebar {{max-width:1492px}}
+  body>.band {{grid-column:2/4;min-width:0;align-self:start;padding:18px 20px;border-radius:11px}}
   body>.band:not(.hero):not(footer) {{background:var(--bg);border:1px solid var(--sempadan);box-shadow:var(--bayang)}}
   body>.band>.lebar {{max-width:none}}
-  body>.band.hero {{padding:26px 30px;border-top:4px solid var(--a)}}
-  body>.band.hero .lebar {{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:30px}}
-  body>.band.hero h1 {{font-size:clamp(32px,3vw,44px)}}
-  body>.band.hero .sub {{max-width:none}}
-  body>.band h2.bahagian {{font-size:clamp(24px,2vw,30px);line-height:1.2}}
-  body>.band .intro {{max-width:none;margin-bottom:16px;font-size:15px;line-height:1.55}}
-  /* Side by side only when the original map exists. Never reorder tab stops. */
-  body:has(>#kawasan)>#semua {{grid-column:2}}
-  body>#kawasan {{grid-column:3}}
-  body>#kawasan #peta {{height:clamp(450px,60vh,640px)}}
+  body>.band.hero {{padding:20px 24px;border-top:4px solid var(--a)}}
+  body>.band.hero .lebar {{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px}}
+  body>.band.hero h1 {{font-size:clamp(30px,2.7vw,41px);margin:9px 0}}
+  body>.band.hero .sub {{max-width:none;margin-bottom:10px}}
+  body>.band.hero .nota-sumber {{margin-bottom:10px}}
+  body>.band.hero .utama {{padding:14px 18px}}
+  body>.band.hero .skala {{margin-top:9px;gap:8px}}
+  body>.band.hero .skala li {{padding:8px 10px 10px}}
+  body>.band h2.bahagian {{font-size:clamp(23px,1.9vw,28px);line-height:1.2}}
+  body>.band .intro {{max-width:none;margin-bottom:12px;font-size:15px;line-height:1.5}}
+  /* Combine compact exception and district panels in the existing DOM order,
+     map spans both rows; opening a district grants its detailed table the
+     entire width and moves the map under it. No controls or rows are hidden. */
+  body:has(>#kawasan):not(:has(>#semua details.nd[open]))>#sungai,
+  body:has(>#kawasan):not(:has(>#semua details.nd[open]))>#semua {{grid-column:2}}
+  body:not(:has(>#semua details.nd[open]))>#kawasan {{grid-column:3;grid-row:span 2}}
+  body:has(>#semua details.nd[open])>#kawasan {{grid-column:2/4}}
+  body>#sungai .grid {{grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px}}
+  body>#sungai aside.nota-sumber {{margin-top:12px;padding:12px 14px}}
+  body>#sungai .stesen .graf svg {{height:88px}}
+  body>#semua details.nd summary {{padding:9px 34px 9px 12px;gap:4px 8px}}
   body>#semua details.nd .jadual {{max-width:100%;overflow-x:auto}}
-  body>#cuaca .dua {{grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:28px}}
-  body>#cuaca .dua>div+div {{border-left:1px solid var(--sempadan);padding-left:24px}}
-  /* Full national overview and controls; closed state cards use both columns.
-     Opening a list makes room for its existing detailed table. */
-  #pps #jkm-nasional:not([hidden]) {{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}}
-  #pps #jkm-nasional>p,#pps #jkm-nasional>.pps-national-overview,#pps #jkm-nasional>.pps-filter,#pps #jkm-nasional>details[open],#pps #jkm-nasional>details:only-of-type {{grid-column:1/-1}}
-  #pps #jkm-nasional>.pps-national-overview {{margin-bottom:6px}}
-  #pps #jkm-nasional>.pps-filter {{margin-bottom:4px}}
+  body>#semua .d-ringkas {{margin-bottom:10px;padding:10px 12px;font-size:14px}}
+  body>#kawasan #peta {{height:clamp(360px,53vh,530px);margin-bottom:10px}}
+  body>#kawasan .kawasan-alat {{margin-bottom:12px}}
+  body>#kawasan .petunjuk {{padding:9px 11px;gap:5px 10px}}
+  /* The weather map/warnings and forecast are independent compact columns;
+     hourly rain follows in its own full-width row, not a nearly empty column. */
+  body>#cuaca .dua {{display:block}}
+  body>#cuaca .dua>div:first-child {{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:start;gap:12px 18px}}
+  body>#cuaca .dua>div:first-child:has(.met-side:first-of-type:empty) {{grid-template-columns:minmax(0,1fr)}}
+  body>#cuaca .dua>div:first-child>h2,body>#cuaca .dua>div:first-child>p.intro {{grid-column:1/-1;margin-bottom:0}}
+  body>#cuaca .met-side {{display:block;min-width:0}}
+  body>#cuaca .met-side .met-peta {{margin-bottom:10px}}
+  body>#cuaca .met-side .ramalan td,body>#cuaca .met-side .ramalan th {{padding:7px 5px}}
+  body>#cuaca .dua>div+div {{border-top:1px solid var(--sempadan);padding-top:14px;margin-top:16px}}
+  body>#cuaca ol.hujan {{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px}}
+  #pps #jkm-bacaan>p.pps-list-absence {{padding:12px 14px}}
+  #pps #jkm-nasional:not([hidden]) {{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}}
+  #pps #jkm-nasional>p,#pps #jkm-nasional>.pps-national-overview,#pps #jkm-nasional>.pps-filter,#pps #jkm-nasional>details[open],#pps #jkm-nasional>details:only-of-type,#pps #jkm-nasional>details:last-child:nth-of-type(odd) {{grid-column:1/-1}}
+  #pps #jkm-nasional>.pps-national-overview {{margin-bottom:4px;padding:16px 20px}}
+  #pps #jkm-nasional>.pps-filter {{margin-bottom:2px}}
   #pps #jkm-nasional>details {{margin:0;align-self:start}}
-  body>footer.band {{grid-column:1/-1;border-radius:0;padding:24px max(5vw,16px)}}
+  body>footer.band {{grid-column:1/-1;border-radius:0;padding:20px max(5vw,16px)}}
 }}
 </style>
 <script>try{{const t=localStorage.getItem('tema');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}}catch(e){{}}</script>
@@ -3594,9 +3619,8 @@ footer {{background:linear-gradient(118deg,#12719a 0%,#0f4c70 42%,#0b2a44 100%);
     <div>
       <h2 class="bahagian">Amaran dan ramalan cuaca</h2>
       <p class="intro">Daripada MetMalaysia melalui data terbuka kerajaan.</p>
-      {met_peta}
-      {met_amaran}
-      {met_ramalan}
+      <div class="met-side met-observasi">{met_peta}{met_amaran}</div>
+      <div class="met-side met-ramalan">{met_ramalan}</div>
     </div>
     <div>
       <h2 class="bahagian">Hujan dalam sejam yang lalu</h2>
