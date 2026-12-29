@@ -225,7 +225,16 @@ class NationalFallback(unittest.TestCase):
         self.assertNotIn("Tiada PPS Selangor tersenarai",jkm.render(None,None,expired,r,i))
         self.assertEqual("class='pps-list-absence'" in h,absent)
         self.assertNotIn("pps-list-absence",jkm.render(None,None,expired,r,i))
-        self.assertIsNone(jkm.collect_national(mock.Mock(side_effect=TimeoutError()),expired,snapshot_path=p)[0])
+        old,oi=jkm.collect_national(mock.Mock(side_effect=TimeoutError()),expired,snapshot_path=p)
+        self.assertEqual(old,r);self.assertEqual(oi["status"],"lapuk")
+        self.assertEqual(oi["masa_sumber"],raw["source_time"])
+        self.assertIsNone(jkm.national_list_totals(old,oi,expired))
+        self.assertIsNone(jkm.national_snapshot(expired,{},p))
+        self.assertEqual(jkm.national_historical_totals(old,oi,expired),expected)
+        old_html=jkm.render_national(old,oi,expired)
+        self.assertIn("Rekod terakhir, bukan status semasa.",old_html)
+        self.assertIn("Data setakat "+source.strftime("%d/%m/%Y %H:%M MYT"),old_html)
+        self.assertNotIn("Tiada PPS Selangor tersenarai",jkm.render(None,None,expired,old,oi))
         summary=jkm.render_national(r,i,now)
         self.assertIn("Jumlah keseluruhan dalam senarai JKM",summary);self.assertIn(f"{len(states)} negeri tersenarai",summary)
         for value,label in zip(expected,("PPS tersenarai","Keluarga","Mangsa")):self.assertIn(f"<b>{value:,}</b><span>{label}</span>",summary)
@@ -271,7 +280,7 @@ class StateAbsence(unittest.TestCase):
         self.assertIn("Jumlah keseluruhan dalam senarai JKM",h);self.assertIn("aria-label='Jumlah dalam senarai JKM'",h)
         self.assertLess(h.index("pps-total-grid"),h.index("<details data-negeri="))
         partial=copy.deepcopy(meta);partial["status"]="separa"
-        for rr,mm,now in [(rows,partial,NOW),(rows,dict(meta,senarai_lengkap_disahkan=False),NOW),(rows,dict(meta,mangsa_sumber_nasional=99),NOW),(rows,meta,"2026-12-27T11:00:00+08:00"),([],meta,NOW),([dict(rows[0],mangsa=None)],meta,NOW)]:
+        for rr,mm,now in [(rows,partial,NOW),(rows,dict(meta,senarai_lengkap_disahkan=False),NOW),(rows,dict(meta,mangsa_sumber_nasional=99),NOW),([],meta,NOW),([dict(rows[0],mangsa=None)],meta,NOW)]:
             self.assertIsNone(jkm.national_list_totals(rr,mm,now));self.assertNotIn("pps-total-grid",jkm.render_national(rr,mm,now))
         # Verified open records may have zero occupants; empty list does not establish zero PPS.
         zmeta,_=jkm.parse_landing(page(a="0",b="0",state="",more=f"<div>Dikemaskini pada {STAMP} PPS Buka 1 Mangsa 0 Keluarga 0</div>"),NOW,nasional=True)
@@ -304,7 +313,8 @@ class NationalFilter(unittest.TestCase):
         people=sum(r["mangsa"] for r in rows)
         self.assertIn(f"<b>{people:,}</b><span>Mangsa</span>",markup)
         self.assertEqual(markup.count("<details data-negeri="),len({r["idnegeri"] for r in rows}))
-        self.assertNotIn("pps-filter",jkm.render_national(rows,info,expired))
+        self.assertIn("pps-filter",jkm.render_national(rows,info,expired))
+        self.assertIn("Rekod terakhir, bukan status semasa.",jkm.render_national(rows,info,expired))
         # Execute the emitted browser script with the exact official rows used in the
         # disclosure list; no independent fetch, mutable public counts, HTML injection
         # or approximate geography. DOM-shaped doubles check all event branches.
@@ -314,7 +324,7 @@ class NationalFilter(unittest.TestCase):
  function node(extra={}){return {hidden:false,value:"",open:false,handlers:{},addEventListener(k,f){this.handlers[k]=f},focus(){this.focused=true},...extra}}
  const cards=[...new Set(records.map(r=>r.idnegeri))].map(id=>node({dataset:{negeri:id},rows:records.filter(r=>r.idnegeri===id).map(r=>node({querySelectorAll(){return [{textContent:r.nama},{textContent:r.daerah}]}})),querySelectorAll(){return this.rows}}));
  const state=node({options:[{value:""},...cards.map(c=>({value:c.dataset.negeri}))]}), search=node(), reset=node(), status=node(), tools=node({hidden:true});
- const expired=node({hidden:true}),panel=node({dataset:{masa:time.source},querySelector(k){return {".pps-filter":tools,"#pps-filter-negeri":state,"#pps-filter-cari":search,"#pps-filter-reset":reset,"#pps-filter-status":status}[k]},querySelectorAll(){return cards},contains(e){return e===search}});
+ const note=node({hidden:true}),expired=node({hidden:true}),panel=node({dataset:{masa:time.source,rekod:"lengkap"},querySelector(k){return {".pps-last-known":note,".pps-filter":tools,"#pps-filter-negeri":state,"#pps-filter-cari":search,"#pps-filter-reset":reset,"#pps-filter-status":status}[k]},querySelectorAll(){return cards},contains(e){return e===search}});
  const document=node({activeElement:null,getElementById(k){return k==="jkm-nasional"?panel:expired}}),window=node();
  let memory={},tick;const storage={getItem(k){return memory[k]},setItem(k,v){memory[k]=v}};
  const context={Date:{parse:Date.parse,now:()=>clock.t},document,window,setInterval:f=>tick=f,sessionStorage:storage};
@@ -328,7 +338,7 @@ class NationalFilter(unittest.TestCase):
  search.value="<script>alert(1)</script>";search.handlers.input();assert(cards.every(c=>c.hidden));assert(status.textContent.startsWith("Tiada rekod sepadan"));
  search.value=sample;search.handlers.input();state.value="";search.value="";tools.hidden=true;vm.runInNewContext(process.argv[1],context);assert.equal(state.value,key);assert.equal(search.value,sample);
  reset.handlers.click();assert.equal(state.value,"");assert.equal(search.value,"");assert(cards.every(c=>!c.hidden&&!c.open));assert(state.focused);
- document.activeElement=search;clock.t=Date.parse(time.expired);document.handlers.visibilitychange();assert(panel.hidden&&!expired.hidden&&expired.focused);state.value=key;state.handlers.change();assert(panel.hidden&&!expired.hidden);tick();assert(panel.hidden);
+ document.activeElement=search;clock.t=Date.parse(time.expired);document.handlers.visibilitychange();assert(!panel.hidden&&expired.hidden&&!note.hidden&&!expired.focused);state.value=key;state.handlers.change();assert(!panel.hidden&&expired.hidden);tick();assert(!panel.hidden);panel.dataset.rekod="separa";tick();assert(panel.hidden&&!expired.hidden);
  '''
         subprocess.run(["node","-e",js,script,json.dumps(rows),json.dumps(dict(now=now,source=raw["source_time"],expired=expired))],check=True,capture_output=True)
         self.assertIn("10800000",script)
@@ -389,6 +399,32 @@ class Generation(unittest.TestCase):
                 else:
                     self.assertIn("PPS Ujian",h);self.assertIn("10",h)
                     self.assertEqual(v["pps_info"]["jumlah_mangsa"],10)
+
+    def test_real_entrypoint_retains_complete_historical_then_recovers(self):
+        import test_paparan as fixtures
+        raw=json.loads(pathlib.Path(jkm.NATIONAL_SNAPSHOT).read_text())
+        fresh=(jkm.as_time(raw["retrieved_myt"])+dt.timedelta(minutes=1)).isoformat()
+        expired=(jkm.as_time(raw["source_time"])+dt.timedelta(hours=3,minutes=1)).isoformat()
+        for now,status in ((expired,"lapuk"),(fresh,"semasa")):
+            with self.subTest(status=status):
+                rows,info=jkm.collect_national(mock.Mock(side_effect=TimeoutError()),now)
+                self.assertEqual(info["status"],status)
+                self.assertEqual(info["masa_sumber"],raw["source_time"])
+                self.assertEqual(jkm.national_list_totals(rows,info,now) is None,status=="lapuk")
+                data=fixtures.data(fixtures.stesen("Alfa"));data["dikemas_kini"]=now
+                data.update(pps_nasional=rows,pps_nasional_info=info)
+                with tempfile.TemporaryDirectory() as td:
+                    root=pathlib.Path(td);src=root/"input.json";out=root/"out";src.write_text(json.dumps(data))
+                    subprocess.run([sys.executable,"laman_banjir.py","--contoh",str(src),"--keluar",str(out),"--nota-contoh","Ujian sejarah PPS"],check=True,capture_output=True)
+                    h=(out/"index.html").read_text();v=json.loads((out/"data.json").read_text())
+                    self.assertEqual(v["pps_nasional_info"]["status"],status)
+                    self.assertEqual(v["pps_nasional_info"]["masa_sumber"],raw["source_time"])
+                    self.assertIn("Jumlah keseluruhan dalam senarai JKM",h)
+                    self.assertIn("Data setakat "+jkm.as_time(raw["source_time"]).strftime("%d/%m/%Y %H:%M MYT"),h)
+                    if status=="lapuk":
+                        self.assertIn("class='pps-last-known'>Rekod terakhir",h)
+                        self.assertNotIn("Tiada PPS Selangor tersenarai",h)
+                    else:self.assertIn("class='pps-last-known' hidden>",h)
 
 
 if __name__=="__main__":unittest.main()

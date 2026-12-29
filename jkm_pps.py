@@ -277,6 +277,15 @@ def national_list_totals(rows,info,now):
     return totals
 
 
+def national_historical_totals(rows,info,now):
+    """Verified complete last-known record only; never eligible as fresh."""
+    if not isinstance(info,dict):return None
+    stamp=as_time(info.get("masa_sumber"));t=as_time(now)
+    if not stamp or not t or stamp>t:return None
+    if info.get("status") not in ("semasa","lapuk"):return None
+    return national_list_totals(rows,dict(info,status="semasa"),stamp)
+
+
 def national_excludes_selangor(rows,info,now):
     """Absence from a reconciled list is not an independently confirmed zero."""
     if national_list_totals(rows,info,now) is None:return False
@@ -399,7 +408,7 @@ def parse_national_table(raw, meta):
     return values,info
 
 
-def national_snapshot(now, failed_info, snapshot_path=NATIONAL_SNAPSHOT):
+def national_snapshot(now, failed_info, snapshot_path=NATIONAL_SNAPSHOT, *, allow_historical=False):
     """Only a repository-reviewed projection of a genuine official national query.
     Original source time and scope remain unchanged. Never refresh the timestamp.
     No snapshot on explicit contradictory/invalid data; caller must have a fetch error.
@@ -411,9 +420,9 @@ def national_snapshot(now, failed_info, snapshot_path=NATIONAL_SNAPSHOT):
         if not all(isinstance(q,dict) and q.get("http_status")==200 and re.fullmatch(r"[0-9a-f]{64}",str(q.get("raw_sha256",""))) and isinstance(q.get("raw_bytes"),int) and q["raw_bytes"]>0 for q in (lp,tp)):return None
         if lp.get("url")!=LANDING_NATIONAL or lp.get("final_url")!=LANDING_NATIONAL:return None
         observed=as_time(raw.get("retrieved_myt"));now_t=as_time(now);landing_at=as_time(lp.get("retrieved_myt"));table_at=as_time(tp.get("retrieved_myt"))
-        if not observed or not now_t or not landing_at or not table_at or not landing_at<=table_at==observed<=now_t or now_t-observed>dt.timedelta(hours=MAX_HOURS):return None
+        if not observed or not now_t or not landing_at or not table_at or not landing_at<=table_at==observed<=now_t or (not allow_historical and now_t-observed>dt.timedelta(hours=MAX_HOURS)):return None
         lm=lp.get("metadata",{})
-        info,url=parse_landing_metadata(lm.get("overviewPPS"),lm.get("source_update_strings"),now,nasional=True,aggregate_text=lm.get("national_aggregate_text"))
+        info,url=parse_landing_metadata(lm.get("overviewPPS"),lm.get("source_update_strings"),landing_at if allow_historical and not is_fresh(raw.get("source_time"),now) else now,nasional=True,aggregate_text=lm.get("national_aggregate_text"))
         if not url or tp.get("url")!=url or tp.get("final_url")!=url or raw.get("source_time")!=info.get("masa_sumber") or not is_fresh(info.get("masa_sumber"),landing_at):return None
         # A fresh, direct landing with different time/season is not compatible.
         if failed_info.get("masa_sumber") and any(failed_info.get(k)!=info.get(k) for k in ("masa_sumber","musim_utama","musim_negeri")):return None
@@ -422,6 +431,9 @@ def national_snapshot(now, failed_info, snapshot_path=NATIONAL_SNAPSHOT):
         if not isinstance(projected,list) or not projected or len(projected)!=count(tp.get("raw_count")) or not all(isinstance(r,dict) and set(r)==allowed for r in projected):return None
         rows,info=parse_national_table({"ppsbuka":projected},info)
         if not rows or len(rows)!=len(projected) or info.get("rekod_ditolak") or info.get("duplikat") or info.get("status") not in ("semasa","separa"):return None
+        if not is_fresh(info.get("masa_sumber"),now):
+            if not allow_historical or national_list_totals(rows,info,landing_at) is None:return None
+            info.update(status="lapuk",masa_semakan=iso(now_t))
         info.update(mod_sumber="salinan_github",masa_salinan=iso(observed),sebab_capaian=failed_info.get("sebab"))
         return rows,info
     except (OSError,ValueError,TypeError,AttributeError,KeyError):return None
@@ -432,7 +444,7 @@ def collect_national(fetch,now,log=lambda m:None,snapshot_path=NATIONAL_SNAPSHOT
     A reviewed snapshot is fallback only when the direct fetch throws an error.
     """
     def fallback(info):
-        pair=national_snapshot(now,info,snapshot_path)
+        pair=national_snapshot(now,info,snapshot_path,allow_historical=True)
         if pair is not None:
             log("PPS Malaysia: salinan rekod rasmi JKM digunakan; masa sumber asal dikekalkan")
             return pair
@@ -444,7 +456,13 @@ def collect_national(fetch,now,log=lambda m:None,snapshot_path=NATIONAL_SNAPSHOT
         log(f"PPS Malaysia: halaman gagal ({type(ex).__name__})")
         return fallback(info) if isinstance(ex,(URLError,TimeoutError,ConnectionError)) else (None,info)
     info,url=parse_landing(page,now,nasional=True)
-    if not url:return None,info
+    if not url:
+        # Only an explicitly expired past observation is an unavailable source;
+        # invalid/future/contradictory observations do not authorize fallback.
+        stamp=as_time(info.get("masa_sumber"));t=as_time(now)
+        if info.get("status")=="lapuk" and stamp and t and stamp<t:
+            return fallback({k:v for k,v in info.items() if k not in ("masa_sumber","musim_utama","musim_negeri")})
+        return None,info
     try:raw=fetch(url,HOST,20,LANDING_NATIONAL)
     except Exception as ex:
         info["sebab"]="Senarai PPS Malaysia tidak dapat dicapai";log(f"PPS Malaysia: senarai gagal ({type(ex).__name__})")
@@ -462,7 +480,8 @@ PPS_FILTER_JS=r'''(() => {
  const K='pps-filter-v1',normalize=s=>String(s||'').normalize('NFKD').toLocaleLowerCase('ms-MY').replace(/\s+/g,' ').trim();
  const saved=()=>{try{return JSON.parse(sessionStorage.getItem(K)||'{}')}catch(_){return {}}};
  const save=()=>{try{sessionStorage.setItem(K,JSON.stringify({negeri:state.value,cari:input.value.slice(0,100)}))}catch(_){}};
- const fresh=()=>{const a=Date.now()-Date.parse(panel.dataset.masa);const ok=Number.isFinite(a)&&a>=0&&a<=10800000;
+ const fresh=()=>{const a=Date.now()-Date.parse(panel.dataset.masa);const valid=Number.isFinite(a)&&a>=0, current=valid&&a<=10800000;const ok=valid&&(current||panel.dataset.rekod==='lengkap');
+   const note=panel.querySelector('.pps-last-known');if(note)note.hidden=current;
    if(!ok&&!panel.hidden&&panel.contains(document.activeElement)){expired.tabIndex=-1;expired.hidden=false;expired.focus({preventScroll:true})}
    panel.hidden=!ok;expired.hidden=ok;return ok};
  setInterval(fresh,60000);document.addEventListener('visibilitychange',fresh);window.addEventListener('pageshow',fresh);
@@ -508,7 +527,9 @@ def render_national(rows,info,now):
     qualifier="Masa sumber merujuk kepada senarai, bukan setiap PPS. Semua bencana (bukan banjir sahaja); jenis bagi setiap PPS tidak dinyatakan. Negeri yang tiada dalam senarai bukan semestinya sifar PPS. Angka Malaysia tidak ditambah pada angka Selangor."
     foot=f"<p class='kecil'>{source_line}. {qualifier}</p>"
     heading="<h3>Malaysia – PPS dalam senarai JKM</h3>"
-    if not is_fresh(source,now) or meta.get("status") not in ("semasa","separa") or not isinstance(rows,list) or not rows:
+    historical=national_historical_totals(rows,meta,now)
+    current=is_fresh(source,now) and meta.get("status") in ("semasa","separa")
+    if (not current and historical is None) or not isinstance(rows,list) or not rows:
         return heading+"<p><strong>Data belum tersedia.</strong></p>"+foot
     groups={}
     for r in rows:
@@ -534,7 +555,7 @@ def render_national(rows,info,now):
             lines.append("<tr>"+"".join(f"<td data-l='{e(c)}'>{e(v)}</td>" for c,v in zip(labels,vals))+"</tr>")
         table="<div class='jadual'><table class='stack'><thead><tr>"+"".join(f"<th scope='col'>{e(c)}</th>" for c in labels)+"</tr></thead><tbody>"+"".join(lines)+"</tbody></table></div>"
         cards.append(f"<details data-negeri='{e(state_id)}'><summary>{summary}</summary>{table}</details>")
-    totals=national_list_totals(rows,meta,now)
+    totals=national_list_totals(rows,meta,now) if current else historical
     if totals is not None:
         metrics=zip(totals,("PPS tersenarai","Keluarga","Mangsa"))
         notice=(f"<div class='pps-national-overview' role='group' aria-label='Jumlah dalam senarai JKM'><h4>Jumlah keseluruhan dalam senarai JKM</h4><p>{len(groups)} negeri tersenarai; jumlah berdasarkan rekod JKM.</p>"
@@ -544,7 +565,8 @@ def render_national(rows,info,now):
         notice=f"<p class='pps-overview'><strong>{len(rows)} PPS tersenarai di {len(groups)} negeri</strong><span>Dalam respons sumber; bukan jumlah keseluruhan negara.</span></p>"
     # Public provenance is the actual source and its observation time for both
     # direct and reviewed-record data. Never label archived observations live.
-    notice=f"<p class='pps-snapshot'><strong>{source_line}</strong></p>"+notice
+    last_known=(f"<span class='pps-last-known'{" hidden" if current else ""}>Rekod terakhir, bukan status semasa. </span>" if historical is not None else "")
+    notice=f"<p class='pps-snapshot'><strong>{last_known}{source_line}</strong></p>"+notice
     foot=f"<p class='kecil'>{qualifier}</p>"
     if meta.get("status")=="separa":notice+="<p>Rekod separa; angka yang tidak tersedia bukan sifar.</p>"
     controls=("<div class='pps-filter' hidden role='group' aria-label='Tapis senarai PPS'>"
@@ -554,6 +576,6 @@ def render_national(rows,info,now):
               "<button type='button' id='pps-filter-reset'>Set semula</button></div>"
               "<p id='pps-filter-status' role='status' aria-live='polite'></p></div>")
     content=notice+controls+"".join(cards)
-    guard=(f"<div id='jkm-nasional' data-masa='{e(source)}'>{content}</div><p id='jkm-nasional-lapuk' hidden role='status'>Data belum tersedia.</p>"
+    guard=(f"<div id='jkm-nasional' data-masa='{e(source)}' data-rekod='{"lengkap" if historical is not None else "separa"}'>{content}</div><p id='jkm-nasional-lapuk' hidden role='status'>Data belum tersedia.</p>"
            f"<script>{PPS_FILTER_JS}</script>")
     return heading+guard+foot
