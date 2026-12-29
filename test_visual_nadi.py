@@ -139,7 +139,7 @@ class DesktopLayout(unittest.TestCase):
         self.assertNotIn("display:none",css)
         self.assertIn(".desktop-river-group {grid-column:2/4;align-self:start;display:grid;grid-template-columns:minmax(0,1fr)",css)
         self.assertNotIn("dense",css.replace("without dense backfilling",""))
-        self.assertIn("#cuaca .met-side,.desktop-river-group {display:contents}",h)
+        self.assertIn("#cuaca .met-side,.desktop-river-group,.stesen-fakta,.stesen-ukur {display:contents}",h)
         self.assertIn("body>#cuaca .dua {display:block}",css)
         self.assertIn(".desktop-river-group>#sungai .grid {grid-template-columns:repeat(auto-fit",css)
         self.assertIn("class='met-side",h.replace('class="met-side', "class='met-side"))
@@ -185,10 +185,44 @@ class DesktopLayout(unittest.TestCase):
                 self.assertLess(section.index('met-observasi'),section.index('met-ramalan'))
                 self.assertLess(section.index('met-ramalan'),section.index('Hujan dalam sejam'))
                 mobile,desktop=h.split('@media screen and (min-width:1280px)',1)
-                self.assertIn('#cuaca .met-side,.desktop-river-group {display:contents}',mobile)
+                self.assertIn('#cuaca .met-side,.desktop-river-group,.stesen-fakta,.stesen-ukur {display:contents}',mobile)
                 self.assertNotIn('.met-split',mobile)
                 self.assertIn('body>#cuaca .dua>div.met-split {grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}',desktop)
                 self.assertIn('body>#cuaca .dua>div:first-child {display:grid;grid-template-columns:minmax(0,1fr)',desktop)
+
+
+    def test_exception_grid_counts_and_no_status_changes(self):
+        import test_paparan as fixture
+        for count in (0,1,2,3,4,6):
+            with self.subTest(count=count):
+                stations=[]
+                for i in range(count):
+                    st=fixture.stesen("Nama stesen sangat panjang "+("Kampung"*12)+str(i),aras=("bahaya","amaran","waspada")[i%3])
+                    st.update(lat=3.2+i/1000,lon=101.45,sumber="pib")
+                    stations.append(st)
+                h,_=fixture.run_cli(fixture.data(*stations))
+                section=h.split('id="sungai"',1)[1].split('id="semua"',1)[0]
+                self.assertEqual(section.count('<article class="stesen '),count)
+                self.assertEqual(section.count('class="stesen-fakta"'),count)
+                self.assertEqual(section.count('class="stesen-ukur"'),count)
+                self.assertEqual(section.count('Bacaan pada pukul'),count)
+                self.assertEqual(section.count('JPS Malaysia'),count)
+                if not count:
+                    self.assertIn("Tiada bacaan semasa yang sah untuk menilai paras sungai",section)
+                else:
+                    self.assertIn('class="stesen bahaya"',section)
+                    self.assertIn('class="tolok-label"',section)
+                if count>=3:
+                    self.assertLess(section.index('class="stesen bahaya"'),section.index('class="stesen amaran"'))
+                    self.assertLess(section.index('class="stesen amaran"'),section.index('class="stesen waspada"'))
+                css=h.split('@media screen and (min-width:1280px)',1)[1].split('</style>',1)[0]
+                self.assertIn('@container (min-width:520px)',css)
+                self.assertIn('grid-template-areas:"sungai sungai" "semua kawasan"',css)
+                for n in (2,3,4):
+                    self.assertIn(f'.stesen:nth-child({n}):last-child',css)
+        h,_=fixture.run_cli(fixture.data(fixture.stesen("Normal")))
+        section=h.split('id="sungai"',1)[1].split('id="semua"',1)[0]
+        self.assertIn("Tiada bacaan melebihi paras normal dalam kalangan lokasi dengan data semasa",section)
 
 
 if __name__ == "__main__":
