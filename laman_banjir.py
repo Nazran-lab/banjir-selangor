@@ -3454,38 +3454,49 @@ footer {{background:linear-gradient(118deg,#12719a 0%,#0f4c70 42%,#0b2a44 100%);
   .skala {{gap:8px}}.skala li {{padding:10px 10px 12px}}.skala b {{font-size:26px}}.skala span {{font-size:11.5px}}
   .kecemasan b {{font-size:22px;padding:5px 8px}}
 }}
-/* PPS: rupa sahaja. */
-#pps>.lebar>h3 {{display:flex;align-items:center;gap:12px;margin:30px 0 12px}}
-#pps>.lebar>h3::before {{content:"";flex:none;width:38px;height:38px;border-radius:11px;background:color-mix(in srgb,var(--w-aksen) 16%,var(--bg)) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230f4c70' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 11l9-7 9 7'/%3E%3Cpath d='M5 10v10h14V10'/%3E%3Cpath d='M10 20v-5h4v5'/%3E%3C/svg%3E") center/22px no-repeat;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--w-aksen) 35%,transparent)}}
+/* PPS: neutral listed-only status; navy hierarchy and visible state totals. */
+#pps>.lebar>h3 {{display:flex;align-items:center;gap:12px;margin:24px 0 12px}}
 #pps>.lebar>h3:first-of-type {{margin-top:18px}}
-#pps #jkm-bacaan>p:only-child {{display:flex;align-items:center;gap:14px;margin:0;padding:16px 18px;border:1px solid color-mix(in srgb,var(--normal) 40%,var(--sempadan));border-left:5px solid var(--normal);border-radius:var(--jejari);background:color-mix(in srgb,var(--normal) 9%,var(--bg));box-shadow:var(--bayang)}}
-#pps #jkm-bacaan>p:only-child::before {{content:"✓";flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--normal);color:#fff;font-weight:800;font-size:18px}}
-#pps #jkm-bacaan>p:only-child strong {{font-size:18px}}
+#pps #jkm-bacaan>p.pps-list-absence {{margin:0;padding:16px 18px;border:1px solid light-dark(#cbd9e9,#426080);border-radius:12px;background:light-dark(#e9f0f8,#192c43);box-shadow:none;color:var(--ink)}}
+#pps #jkm-bacaan>p.pps-list-absence strong {{font-size:clamp(16px,2vw,19px);line-height:1.45}}
 #pps>.lebar>p:not(.intro):not(.kecil),#pps #jkm-bacaan>p,#pps #jkm-bacaan .angka>div {{border-radius:var(--jejari)}}
 #pps>.lebar>p.kecil {{color:var(--lembut);margin:10px 2px 6px}}
-#pps #jkm-nasional .pps-snapshot {{display:inline-block;padding:5px 12px;border:1px solid var(--sempadan);border-radius:999px;background:var(--permukaan);font-size:13px}}
-#pps #jkm-nasional .pps-national-overview {{position:relative;overflow:hidden;border:0;border-radius:var(--jejari);padding:clamp(18px,2.6vw,30px);color:#fff;background:radial-gradient(ellipse 60% 120% at 100% 0%,#2aa8d855,transparent 60%),linear-gradient(125deg,#0b2a44 0%,#0f4c70 60%,#12719a 100%);box-shadow:var(--bayang-naik)}}
-#pps #jkm-nasional .pps-national-overview h4 {{color:#fff}}
-#pps #jkm-nasional .pps-national-overview p {{color:#d4e6f0}}
-#pps #jkm-nasional .pps-total-grid .pps-stat {{border-bottom:0;padding:12px 14px;border-radius:12px;background:#ffffff14;box-shadow:inset 0 0 0 1px #ffffff26}}
-#pps #jkm-nasional .pps-total-grid .pps-stat b {{color:#fff;letter-spacing:-.02em}}
-#pps #jkm-nasional .pps-total-grid .pps-stat>span {{color:#cfe3ee}}
-#pps #jkm-nasional .pps-filter {{padding:14px 16px 12px;border:1px solid var(--sempadan);border-radius:var(--jejari);background:var(--permukaan)}}
-#pps #jkm-nasional .pps-filter :is(select,input,button) {{border-radius:10px}}
-#pps #jkm-nasional .pps-filter button:hover {{border-color:var(--w-aksen)}}
-#pps #jkm-nasional details {{border-radius:var(--jejari);border-left:5px solid var(--w-aksen);box-shadow:var(--bayang);transition:box-shadow .15s,transform .15s}}
-#pps #jkm-nasional details:hover {{box-shadow:var(--bayang-naik)}}
-#pps #jkm-nasional details>summary {{border-radius:9px}}
-#pps #jkm-nasional details>summary:hover {{background:color-mix(in srgb,var(--w-aksen) 7%,var(--bg))}}
-#pps #jkm-nasional details[open]>summary {{border-radius:9px 9px 0 0;background:color-mix(in srgb,var(--w-aksen) 7%,var(--bg))}}
-#pps #jkm-nasional details .pps-stat b {{color:light-dark(#0f4c70,#7cc8ea)}}
-#pps #jkm-nasional details thead th {{background:color-mix(in srgb,var(--w-aksen) 10%,var(--bg))}}
+#pps #jkm-nasional .pps-snapshot {{display:block;border:0;background:none;padding:0 2px;margin:0 0 12px;font-size:14px;line-height:1.5}}
+#pps #jkm-nasional .pps-national-overview {{border:0;border-radius:12px;padding:clamp(16px,2.6vw,28px);color:#fff;background:#0b3d7a;box-shadow:none}}
+#pps #jkm-nasional .pps-national-overview h4 {{color:#ffe600;font-size:clamp(15px,1.7vw,20px);line-height:1.4}}
+#pps #jkm-nasional .pps-national-overview p {{color:#ddeaf9;margin:4px 0 15px}}
+#pps #jkm-nasional .pps-total-grid {{gap:0}}
+#pps #jkm-nasional .pps-total-grid .pps-stat {{padding:7px clamp(5px,1.2vw,14px);border:0;border-radius:0;background:none;box-shadow:none}}
+#pps #jkm-nasional .pps-total-grid .pps-stat+.pps-stat {{border-left:1px solid #6584a9}}
+#pps #jkm-nasional .pps-total-grid .pps-stat b {{color:#fff;font-size:clamp(24px,4.1vw,42px);letter-spacing:-.025em}}
+#pps #jkm-nasional .pps-total-grid .pps-stat>span {{color:#ddeaf9;font-size:clamp(12px,1.4vw,15px);font-weight:500}}
+#pps #jkm-nasional .pps-filter {{padding:0;margin-bottom:16px;border:0;background:none}}
+#pps #jkm-nasional .pps-filter :is(select,input,button) {{min-height:46px;border-radius:8px}}
+#pps #jkm-nasional .pps-filter button {{background:light-dark(#e9f0f8,#192c43);color:light-dark(#0b3d7a,#b9d6fb)}}
+#pps #jkm-nasional details {{border:1px solid var(--sempadan);border-radius:9px;box-shadow:none}}
+#pps #jkm-nasional details>summary {{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto;gap:4px 14px;padding:12px 38px 12px 14px;min-height:57px;cursor:pointer}}
+#pps #jkm-nasional details>summary:focus-visible {{outline:3px solid var(--biru);outline-offset:2px}}
+#pps #jkm-nasional details>summary:hover,#pps #jkm-nasional details[open]>summary {{background:light-dark(#e9f0f8,#192c43)}}
+#pps #jkm-nasional details .pps-state-name {{grid-area:1/1;font-size:16px;font-weight:700;line-height:1.4;align-self:start}}
+#pps #jkm-nasional details .pps-state-metrics {{display:contents}}
+#pps #jkm-nasional details .pps-stat {{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 5px;border:0;padding:0;line-height:1.3;min-width:0}}
+#pps #jkm-nasional details .pps-stat:nth-child(1) {{grid-area:2/1;justify-self:start;color:light-dark(#0b3d7a,#b9d6fb)}}
+#pps #jkm-nasional details .pps-stat:nth-child(2) {{grid-area:2/2;justify-self:end;justify-content:flex-end;text-align:right;color:var(--lembut)}}
+#pps #jkm-nasional details .pps-stat:nth-child(3) {{grid-area:1/2;justify-self:end;justify-content:flex-end;text-align:right;color:var(--ink)}}
+#pps #jkm-nasional details .pps-stat b {{color:inherit;font-size:15px;line-height:1.4}}
+#pps #jkm-nasional details .pps-stat>span {{font-size:12px;line-height:1.4;margin:0}}
+#pps #jkm-nasional details .pps-stat:nth-child(2) b {{font-weight:500;font-size:13px}}
+#pps #jkm-nasional details thead th {{background:light-dark(#e9f0f8,#192c43)}}
 #pps #jkm-nasional details tbody tr:nth-child(even) td {{background:color-mix(in srgb,var(--w-aksen) 4%,transparent)}}
-@media (prefers-reduced-motion:reduce) {{#pps #jkm-nasional details {{transition:none}}}}
 @media (max-width:600px) {{
- #pps>.lebar>h3::before {{width:32px;height:32px;background-size:19px;border-radius:9px}}
- #pps #jkm-nasional .pps-total-grid .pps-stat {{padding:9px 8px}}
- #pps #jkm-bacaan>p:only-child {{padding:14px}}
+ #pps #jkm-nasional .pps-filter-controls {{grid-template-columns:minmax(0,1fr) auto;gap:8px 10px}}
+ #pps #jkm-nasional .pps-filter-controls label:first-child {{grid-column:1/-1}}
+ #pps #jkm-nasional .pps-filter-controls button {{width:auto;justify-self:end}}
+ #pps #jkm-nasional .pps-total-grid .pps-stat b {{font-size:clamp(21px,7vw,28px)}}
+ #pps #jkm-nasional .pps-total-grid .pps-stat>span {{font-size:12px}}
+ #pps #jkm-nasional details>summary {{padding:12px 30px 12px 12px;gap:4px 10px}}
+ #pps #jkm-nasional details>summary::after {{right:12px;top:50%}}
+ #pps #jkm-nasional details .pps-stat {{gap:2px 4px}}
 }}
 </style>
 <script>try{{const t=localStorage.getItem('tema');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}}catch(e){{}}</script>
