@@ -123,6 +123,35 @@ class Hujan(unittest.TestCase):
         self.assertTrue(any("M7.4 14.6" in x for x in r["markers"]))
 
 
+class DesktopLayout(unittest.TestCase):
+    def test_desktop_rules_scoped_without_changing_mobile_or_data(self):
+        import test_paparan as fixture
+        st=fixture.stesen("Alfa",aras="amaran");st.update(lat=3.2,lon=101.45)
+        h=lb.jana_html(fixture.data(st))
+        marker="/* Desktop dashboard only:"
+        self.assertEqual(h.count(marker),1)
+        css=h.split(marker,1)[1].split("</style>",1)[0]
+        self.assertIn("@media screen and (min-width:1280px)",css)
+        self.assertIn("body:has(>#kawasan)>#semua {grid-column:2}",css)
+        self.assertIn("body>#kawasan {grid-column:3}",css)
+        self.assertIn("#jkm-nasional:not([hidden]) {display:grid",css)
+        self.assertIn("#jkm-nasional>details[open]",css)
+        self.assertNotIn("display:none",css)
+        self.assertNotRegex(css,r"(?<![a-z-])order\s*:")
+        self.assertLess(h.index('id="semua"'),h.index('id="kawasan"'))
+        self.assertLess(h.index('id="kawasan"'),h.index('id="cuaca"'))
+        self.assertIn('id="peta" role="region"',h)
+        self.assertIn('id="kawasan-jejari"',h)
+        self.assertIn('id="pps"',h)
+    def test_missing_map_uses_default_full_width_rule(self):
+        import test_paparan as fixture
+        h=lb.jana_html(fixture.data())
+        self.assertNotIn('<section class="band" id="kawasan">',h)
+        self.assertIn('body>.band {grid-column:2/4',h)
+        self.assertIn('body:has(>#kawasan)>#semua',h)
+        self.assertIn('Bacaan semasa belum mencukupi',h)
+
+
 if __name__ == "__main__":
     unittest.main()
 
