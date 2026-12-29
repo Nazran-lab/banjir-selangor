@@ -132,11 +132,16 @@ class DesktopLayout(unittest.TestCase):
         self.assertEqual(h.count(marker),1)
         css=h.split(marker,1)[1].split("</style>",1)[0]
         self.assertIn("@media screen and (min-width:1280px)",css)
-        self.assertIn("body:has(>#kawasan)>#semua {grid-column:2}",css)
-        self.assertIn("body>#kawasan {grid-column:3}",css)
+        self.assertIn("body:has(>#kawasan):not(:has(>#semua details.nd[open]))>#semua {grid-column:2}",css)
+        self.assertIn("body:not(:has(>#semua details.nd[open]))>#kawasan {grid-column:3;grid-row:span 2}",css)
         self.assertIn("#jkm-nasional:not([hidden]) {display:grid",css)
         self.assertIn("#jkm-nasional>details[open]",css)
         self.assertNotIn("display:none",css)
+        self.assertIn("body:has(>#semua details.nd[open])>#kawasan {grid-column:2/4}",css)
+        self.assertIn("#cuaca .met-side {display:contents}",h)
+        self.assertIn("body>#cuaca .dua {display:block}",css)
+        self.assertIn("body>#sungai .grid {grid-template-columns:repeat(auto-fit",css)
+        self.assertIn("class='met-side",h.replace('class="met-side', "class='met-side"))
         self.assertNotRegex(css,r"(?<![a-z-])order\s*:")
         self.assertLess(h.index('id="semua"'),h.index('id="kawasan"'))
         self.assertLess(h.index('id="kawasan"'),h.index('id="cuaca"'))
@@ -148,7 +153,7 @@ class DesktopLayout(unittest.TestCase):
         h=lb.jana_html(fixture.data())
         self.assertNotIn('<section class="band" id="kawasan">',h)
         self.assertIn('body>.band {grid-column:2/4',h)
-        self.assertIn('body:has(>#kawasan)>#semua',h)
+        self.assertIn('body:has(>#kawasan):not(:has(>#semua details.nd[open]))>#semua',h)
         self.assertIn('Bacaan semasa belum mencukupi',h)
 
 
