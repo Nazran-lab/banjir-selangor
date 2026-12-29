@@ -3498,6 +3498,36 @@ footer {{background:linear-gradient(118deg,#12719a 0%,#0f4c70 42%,#0b2a44 100%);
  #pps #jkm-nasional details>summary::after {{right:12px;top:50%}}
  #pps #jkm-nasional details .pps-stat {{gap:2px 4px}}
 }}
+/* Desktop dashboard only: preserve markup, reading order and every mobile rule. */
+@media screen and (min-width:1280px) {{
+  body {{display:grid;grid-template-columns:minmax(20px,1fr) minmax(0,min(42vw,700px)) minmax(0,min(49vw,850px)) minmax(20px,1fr);gap:18px;background:light-dark(#f4f6fa,#111a23)}}
+  body>.top,body>.contoh,body>footer {{grid-column:1/-1}}
+  body>.top .lebar,body>.top nav.scroll,body>footer .lebar {{max-width:1550px}}
+  body>.band {{grid-column:2/4;min-width:0;align-self:start;padding:24px 26px;border-radius:14px}}
+  body>.band:not(.hero):not(footer) {{background:var(--bg);border:1px solid var(--sempadan);box-shadow:var(--bayang)}}
+  body>.band>.lebar {{max-width:none}}
+  body>.band.hero {{padding:26px 30px;border-top:4px solid var(--a)}}
+  body>.band.hero .lebar {{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:30px}}
+  body>.band.hero h1 {{font-size:clamp(32px,3vw,44px)}}
+  body>.band.hero .sub {{max-width:none}}
+  body>.band h2.bahagian {{font-size:clamp(24px,2vw,30px);line-height:1.2}}
+  body>.band .intro {{max-width:none;margin-bottom:16px;font-size:15px;line-height:1.55}}
+  /* Side by side only when the original map exists. Never reorder tab stops. */
+  body:has(>#kawasan)>#semua {{grid-column:2}}
+  body>#kawasan {{grid-column:3}}
+  body>#kawasan #peta {{height:clamp(450px,60vh,640px)}}
+  body>#semua details.nd .jadual {{max-width:100%;overflow-x:auto}}
+  body>#cuaca .dua {{grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:28px}}
+  body>#cuaca .dua>div+div {{border-left:1px solid var(--sempadan);padding-left:24px}}
+  /* Full national overview and controls; closed state cards use both columns.
+     Opening a list makes room for its existing detailed table. */
+  #pps #jkm-nasional:not([hidden]) {{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}}
+  #pps #jkm-nasional>p,#pps #jkm-nasional>.pps-national-overview,#pps #jkm-nasional>.pps-filter,#pps #jkm-nasional>details[open],#pps #jkm-nasional>details:only-of-type {{grid-column:1/-1}}
+  #pps #jkm-nasional>.pps-national-overview {{margin-bottom:6px}}
+  #pps #jkm-nasional>.pps-filter {{margin-bottom:4px}}
+  #pps #jkm-nasional>details {{margin:0;align-self:start}}
+  body>footer.band {{grid-column:1/-1;border-radius:0;padding:24px max(5vw,16px)}}
+}}
 </style>
 <script>try{{const t=localStorage.getItem('tema');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}}catch(e){{}}</script>
 <script>new MutationObserver(()=>{{for(const c of document.querySelectorAll('.stack td:not([data-l]),.stack th[scope=row]:not([data-l])')){{let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}}}).observe(document,{{childList:true,subtree:true}})</script>
