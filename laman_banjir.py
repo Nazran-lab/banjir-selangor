@@ -3500,9 +3500,9 @@ footer {{background:linear-gradient(118deg,#12719a 0%,#0f4c70 42%,#0b2a44 100%);
 }}
 /* Neutral grouping: generic wrappers create no layout boxes below desktop. */
 #cuaca .met-side,.desktop-river-group,.stesen-fakta,.stesen-ukur {{display:contents}}
-#sungai .stesen h3,#sungai .stesen .lokasi {{overflow-wrap:anywhere}}
 /* Desktop dashboard only: preserve content, reading order and all mobile styles. */
 @media screen and (min-width:1280px) {{
+  #sungai .stesen h3,#sungai .stesen .lokasi {{overflow-wrap:anywhere}}
   body {{display:grid;grid-template-columns:minmax(16px,1fr) minmax(0,min(46vw,740px)) minmax(0,min(46vw,740px)) minmax(16px,1fr);grid-auto-flow:row;gap:12px;background:light-dark(#f4f6fa,#111a23)}}
   body>.top,body>.contoh,body>footer {{grid-column:1/-1}}
   body>.top .lebar,body>.top nav.scroll,body>footer .lebar {{max-width:1492px}}
