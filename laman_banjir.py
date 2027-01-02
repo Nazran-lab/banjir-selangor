@@ -2085,11 +2085,11 @@ def _kad_stesen(s, kini, sej):
         trend = f'<p class="trend {arah}">{teks} sejak pukul {_jam((dt.datetime.fromisoformat(s["masa"]) - dt.timedelta(hours=j)).isoformat())}</p>'
     return f"""<article class="stesen {aras}">
   <header><span class="label">{LABEL[s['aras']]}</span><span class="paras">{_m(s['paras'])}</span></header>
-  <h3>{e(s['nama'])}</h3>
-  <p class="lokasi">{e(_lokasi(s))}</p>
-  {_tolok(s)}
+  <div class="stesen-fakta"><h3>{e(s['nama'])}</h3>
+  <p class="lokasi">{e(_lokasi(s))}</p></div>
+  <div class="stesen-ukur">{_tolok(s)}
   {f'<p class="jarak">{jarak}</p>' if jarak else ''}
-  {trend}
+  {trend}</div>
   {_graf(s, sej)}
   {''.join('<p class="kembar">Sensor kedua di lokasi ini: ' + e(x) + '</p>' for x in _ayat_kembar(s, kini))}
   <p class="masa">Bacaan pada pukul {e(_masa_penuh(s['masa'], kini))}{', JPS Malaysia' if s.get('sumber') == 'pib' else ''}</p>
@@ -3498,6 +3498,76 @@ footer {{background:linear-gradient(118deg,#12719a 0%,#0f4c70 42%,#0b2a44 100%);
  #pps #jkm-nasional details>summary::after {{right:12px;top:50%}}
  #pps #jkm-nasional details .pps-stat {{gap:2px 4px}}
 }}
+/* Neutral grouping: generic wrappers create no layout boxes below desktop. */
+#cuaca .met-side,.desktop-river-group,.stesen-fakta,.stesen-ukur {{display:contents}}
+/* Desktop dashboard only: preserve content, reading order and all mobile styles. */
+@media screen and (min-width:1280px) {{
+  #sungai .stesen h3,#sungai .stesen .lokasi {{overflow-wrap:anywhere}}
+  body {{display:grid;grid-template-columns:minmax(16px,1fr) minmax(0,min(46vw,740px)) minmax(0,min(46vw,740px)) minmax(16px,1fr);grid-auto-flow:row;gap:12px;background:light-dark(#f4f6fa,#111a23)}}
+  body>.top,body>.contoh,body>footer {{grid-column:1/-1}}
+  body>.top .lebar,body>.top nav.scroll,body>footer .lebar {{max-width:1492px}}
+  body>.band {{grid-column:2/4;min-width:0;align-self:start;padding:18px 20px;border-radius:11px}}
+  body>.band:not(.hero):not(footer),.desktop-river-group>.band:not(.hero):not(footer) {{background:var(--bg);border:1px solid var(--sempadan);box-shadow:var(--bayang)}}
+  body>.band>.lebar,.desktop-river-group>.band>.lebar {{max-width:none}}
+  body>.band.hero {{padding:20px 24px;border-top:4px solid var(--a)}}
+  body>.band.hero .lebar {{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px}}
+  body>.band.hero h1 {{font-size:clamp(30px,2.7vw,41px);margin:9px 0}}
+  body>.band.hero .sub {{max-width:none;margin-bottom:10px}}
+  body>.band.hero .nota-sumber {{margin-bottom:10px}}
+  body>.band.hero .utama {{padding:14px 18px}}
+  body>.band.hero .skala {{margin-top:9px;gap:8px}}
+  body>.band.hero .skala li {{padding:8px 10px 10px}}
+  body>.band h2.bahagian,.desktop-river-group>.band h2.bahagian {{font-size:clamp(23px,1.9vw,28px);line-height:1.2}}
+  body>.band .intro,.desktop-river-group>.band .intro {{max-width:none;margin-bottom:12px;font-size:15px;line-height:1.5}}
+  /* Explicit section areas preserve DOM order without dense backfilling.
+     When details expand, all three sections use full-width sequential rows. */
+  .desktop-river-group {{grid-column:2/4;align-self:start;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}}
+  .desktop-river-group>.band {{min-width:0;align-self:start;padding:18px 20px;border-radius:11px}}
+  .desktop-river-group:has(>#kawasan):not(:has(>#semua details.nd[open])) {{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"sungai kawasan" "semua kawasan"}}
+  .desktop-river-group:has(>#kawasan):not(:has(>#semua details.nd[open]))>#sungai {{grid-area:sungai}}
+  .desktop-river-group:has(>#kawasan):not(:has(>#semua details.nd[open]))>#semua {{grid-area:semua}}
+  .desktop-river-group:has(>#kawasan):not(:has(>#semua details.nd[open]))>#kawasan {{grid-area:kawasan}}
+  /* Multiple exceptions use a full-width band, with district/map below.
+     Dense packing is not used; severity/DOM order remains unchanged. */
+  .desktop-river-group:has(>#kawasan):has(>#sungai .grid>.stesen:nth-child(2)):not(:has(>#semua details.nd[open])) {{grid-template-areas:"sungai sungai" "semua kawasan"}}
+  .desktop-river-group>#sungai .grid {{grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px;container-type:inline-size}}
+  .desktop-river-group>#sungai .grid:has(>.stesen:nth-child(2):last-child) {{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .desktop-river-group>#sungai .grid:has(>.stesen:nth-child(3):last-child) {{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  .desktop-river-group>#sungai .grid:has(>.stesen:nth-child(4):last-child) {{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .desktop-river-group>#sungai .grid>.stesen:only-child {{width:100%;max-width:850px;justify-self:start}}
+  @container (min-width:520px) {{
+    .desktop-river-group>#sungai .grid>.stesen:only-child {{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:start;column-gap:12px}}
+    .desktop-river-group>#sungai .grid>.stesen:only-child>header,.desktop-river-group>#sungai .grid>.stesen:only-child>.graf,.desktop-river-group>#sungai .grid>.stesen:only-child>.kembar,.desktop-river-group>#sungai .grid>.stesen:only-child>.masa {{grid-column:1/-1}}
+    .desktop-river-group>#sungai .grid>.stesen:only-child>.stesen-fakta,.desktop-river-group>#sungai .grid>.stesen:only-child>.stesen-ukur {{display:block;min-width:0}}
+    .desktop-river-group>#sungai .grid>.stesen:only-child>.stesen-ukur {{padding-top:2px}}
+  }}
+  .desktop-river-group>#sungai aside.nota-sumber {{margin-top:12px;padding:12px 14px}}
+  .desktop-river-group>#sungai .stesen .graf svg {{height:88px}}
+  .desktop-river-group>#semua details.nd summary {{padding:9px 34px 9px 12px;gap:4px 8px}}
+  .desktop-river-group>#semua details.nd .jadual {{max-width:100%;overflow-x:auto}}
+  .desktop-river-group>#semua .d-ringkas {{margin-bottom:10px;padding:10px 12px;font-size:14px}}
+  .desktop-river-group>#kawasan #peta {{height:clamp(360px,53vh,530px);margin-bottom:10px}}
+  .desktop-river-group>#kawasan .kawasan-alat {{margin-bottom:12px}}
+  .desktop-river-group>#kawasan .petunjuk {{padding:9px 11px;gap:5px 10px}}
+  /* The weather map/warnings and forecast are independent compact columns;
+     hourly rain follows in its own full-width row, not a nearly empty column. */
+  body>#cuaca .dua {{display:block}}
+  body>#cuaca .dua>div:first-child {{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:12px 18px}}
+  body>#cuaca .dua>div.met-split {{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}}
+  body>#cuaca .dua>div:first-child>h2,body>#cuaca .dua>div:first-child>p.intro {{grid-column:1/-1;margin-bottom:0}}
+  body>#cuaca .met-side {{display:block;min-width:0}}
+  body>#cuaca .met-side .met-peta {{margin-bottom:10px}}
+  body>#cuaca .met-side .ramalan td,body>#cuaca .met-side .ramalan th {{padding:7px 5px}}
+  body>#cuaca .dua>div+div {{border-top:1px solid var(--sempadan);padding-top:14px;margin-top:16px}}
+  body>#cuaca ol.hujan {{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px}}
+  #pps #jkm-bacaan>p.pps-list-absence {{padding:12px 14px}}
+  #pps #jkm-nasional:not([hidden]) {{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}}
+  #pps #jkm-nasional>p,#pps #jkm-nasional>.pps-national-overview,#pps #jkm-nasional>.pps-filter,#pps #jkm-nasional>details[open],#pps #jkm-nasional>details:only-of-type,#pps #jkm-nasional>details:last-child:nth-of-type(odd) {{grid-column:1/-1}}
+  #pps #jkm-nasional>.pps-national-overview {{margin-bottom:4px;padding:16px 20px}}
+  #pps #jkm-nasional>.pps-filter {{margin-bottom:2px}}
+  #pps #jkm-nasional>details {{margin:0;align-self:start}}
+  body>footer.band {{grid-column:1/-1;border-radius:0;padding:20px max(5vw,16px)}}
+}}
 </style>
 <script>try{{const t=localStorage.getItem('tema');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}}catch(e){{}}</script>
 <script>new MutationObserver(()=>{{for(const c of document.querySelectorAll('.stack td:not([data-l]),.stack th[scope=row]:not([data-l])')){{let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}}}).observe(document,{{childList:true,subtree:true}})</script>
@@ -3539,6 +3609,7 @@ footer {{background:linear-gradient(118deg,#12719a 0%,#0f4c70 42%,#0b2a44 100%);
 
 {pasang_html}
 
+<div class="desktop-river-group">
 <section class="band" id="sungai">
   <div class="lebar">
     <h2 class="bahagian">Stesen yang melebihi paras normal</h2>
@@ -3558,15 +3629,15 @@ footer {{background:linear-gradient(118deg,#12719a 0%,#0f4c70 42%,#0b2a44 100%);
 </section>
 
 {peta_html}
+</div>
 
 <section class="band alt" id="cuaca">
   <div class="lebar dua">
-    <div>
+    <div{' class="met-split"' if (met_peta or amaran_met) and ramalan else ''}>
       <h2 class="bahagian">Amaran dan ramalan cuaca</h2>
       <p class="intro">Daripada MetMalaysia melalui data terbuka kerajaan.</p>
-      {met_peta}
-      {met_amaran}
-      {met_ramalan}
+      <div class="met-side met-observasi">{met_peta}{met_amaran}</div>
+      <div class="met-side met-ramalan">{met_ramalan}</div>
     </div>
     <div>
       <h2 class="bahagian">Hujan dalam sejam yang lalu</h2>
