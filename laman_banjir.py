@@ -2644,7 +2644,7 @@ def pantau_stesen(data, lama):
         f"{lokasi_aktif}/{len(lokasi)} lokasi aktif.")
 
 
-def jana_html(data, contoh=None):
+def jana_html(data, contoh=None, sebelumnya=None):
     kini = data["dikemas_kini"]
     sungai = kumpul_lokasi(data["sungai"], kini=kini)  # satu rekod bagi setiap lokasi (sensor berkembar dikira sekali)
     sej = data.get("sejarah") or {}
@@ -2978,6 +2978,8 @@ def jana_html(data, contoh=None):
                    "bacaan paling baharu bagi setiap stesen" if any(x.get("sumber") == "pib" for x in data.get("sungai") or []) else "")
     teks_putih = tahap in ("bahaya", "normal")
 
+    from selangor_live import render as render_live, CSS as LIVE_CSS, JS as LIVE_JS
+    live_html = render_live(data, sebelumnya, sungai, DAERAH_SELANGOR, _slug, bacaan_semasa)
     return f"""<!DOCTYPE html>
 <html lang="ms">
 <head>
@@ -3566,6 +3568,7 @@ footer {{background:linear-gradient(118deg,#12719a 0%,#0f4c70 42%,#0b2a44 100%);
  #pps #jkm-nasional details>summary::after {{right:12px;top:50%}}
  #pps #jkm-nasional details .pps-stat {{gap:2px 4px}}
 }}
+{LIVE_CSS}
 </style>
 <script>try{{const t=localStorage.getItem('tema');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}}catch(e){{}}</script>
 <script>new MutationObserver(()=>{{for(const c of document.querySelectorAll('.stack td:not([data-l]),.stack th[scope=row]:not([data-l])')){{let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}}}).observe(document,{{childList:true,subtree:true}})</script>
@@ -3579,6 +3582,7 @@ footer {{background:linear-gradient(118deg,#12719a 0%,#0f4c70 42%,#0b2a44 100%);
     <button class="tema" id="tema" type="button" hidden>Mod gelap</button>
   </div>
   <nav class="scroll" aria-label="Bahagian laman">
+    <a href="#ringkasan">Selangor Live</a>
     {'<a href="#kawasan">Semak kawasan saya</a>' if titik else ''}<a href="#sungai">Melebihi paras normal</a>{'<a href="#pasang">Air pasang besar</a>' if pasang_html else ''}<a href="#semua">Stesen mengikut daerah</a><a href="#cuaca">Cuaca dan hujan</a><a href="#pps">PPS</a><a href="#panduan">Apa yang perlu dilakukan</a>
   </nav>
 </div>
@@ -3604,6 +3608,8 @@ footer {{background:linear-gradient(118deg,#12719a 0%,#0f4c70 42%,#0b2a44 100%);
     </div>
   </div>
 </section>
+
+{live_html}
 
 {pasang_html}
 
@@ -3673,6 +3679,7 @@ footer {{background:linear-gradient(118deg,#12719a 0%,#0f4c70 42%,#0b2a44 100%);
 <script>{{const r=document.documentElement,b=document.getElementById('tema'),m=matchMedia('(prefers-color-scheme: dark)');const gelap=()=>r.dataset.theme?r.dataset.theme==='dark':m.matches;const lab=()=>{{const g=gelap();b.textContent=g?'Mod cerah':'Mod gelap';b.setAttribute('aria-label',g?'Tukar kepada mod cerah':'Tukar kepada mod gelap')}};b.hidden=false;lab();m.addEventListener('change',lab);b.addEventListener('click',()=>{{const t=gelap()?'light':'dark';r.dataset.theme=t;try{{localStorage.setItem('tema',t)}}catch(e){{}}lab()}})}}</script>
 <script>{{const K='nd-buka';let b=[];try{{b=JSON.parse(sessionStorage.getItem(K)||'[]')}}catch(e){{}}for(const id of b){{const d=document.getElementById(id);if(d)d.open=true}}const h=()=>{{const d=location.hash&&document.getElementById(location.hash.slice(1));if(d&&d.tagName==='DETAILS'){{d.open=true;d.scrollIntoView()}}}};h();addEventListener('hashchange',h);for(const d of document.querySelectorAll('details.nd'))d.addEventListener('toggle',()=>{{try{{sessionStorage.setItem(K,JSON.stringify([...document.querySelectorAll('details.nd[open]')].map(x=>x.id)))}}catch(e){{}}}})}}</script>
 <script>{METZ_JS}</script>
+<script>{LIVE_JS}</script>
 <script>setTimeout(function r(){{if(document.querySelector('.metz-zoom:not([hidden])'))return setTimeout(r,60000);location.reload()}},300000)</script>
 <script>{{if(!{"true" if contoh else "false"}){{const t=new Date("{kini}");if(Date.now()-t.getTime()>3600e3)document.getElementById("basi").hidden=false;}}}}</script>
 </body>
@@ -3944,7 +3951,7 @@ def main():
     if data.get("met"):
         data["met"]["peta"] = jana_peta_met(data["met"], a.keluar)
     with open(os.path.join(a.keluar, "index.html"), "w", encoding="utf-8") as f:
-        f.write(jana_html(data, a.nota_contoh))
+        f.write(jana_html(data, a.nota_contoh, lama))
     with open(os.path.join(a.keluar, "data.json"), "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=1)
     log(f"Laman ditulis ke {a.keluar}")
