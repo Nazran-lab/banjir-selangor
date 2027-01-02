@@ -159,6 +159,12 @@ def _iso(d):
     return d.astimezone(MYT).isoformat(timespec="minutes") if d else None
 
 
+def _masa_tidak_hadapan(masa, had):
+    """Guna masa cerapan asal dan had sebenar; jangan anjak cap masa."""
+    t, batas = _masa(masa), _masa(had)
+    return t is not None and batas is not None and t <= batas
+
+
 # ------------------------------------------------------------------ nama
 SINGKATAN = [(r"\bSG\.?\s*", "Sungai "), (r"\bKG\.?\s*", "Kampung "), (r"\bTMN\.?\s*", "Taman "),
              (r"\bJLN\.?\s*", "Jalan "), (r"\bBKT\.?\s*", "Bukit "), (r"\bBDR\.?\s*", "Bandar "),
@@ -270,14 +276,18 @@ def baca_sungai():
             log(f"Sungai: daerah {d.get('district')} gagal ({type(e).__name__})")
             gagal.append(str(d.get("district") or "").title())
             continue
+        diterima = dt.datetime.now(MYT)
         for s in (r.get("stations") if isinstance(r, dict) else r) or []:
             m = _masa(s.get("lastUpdate"))
+            # Semak ketika respons diterima, SEBELUM pembundaran cap masa ke minit.
+            # Penanda dalaman dibuang oleh pemilih sumber / penapis terakhir.
+            ditolak_masa = not _masa_tidak_hadapan(m, diterima)
             out.append({"nama": nama_stesen(s.get("stationName")), "nama_asal": s.get("stationName"),
                         "daerah": str(s.get("districtName") or d.get("district") or "").strip().title(),
                         "sungai": _sungai(s), "kod": _kod(s), "id": str(s.get("stationId") or s.get("id") or ""), "lat": _koordinat(s)[0], "lon": _koordinat(s)[1], "paras": _nombor(s.get("waterLevel")), "aras": kelas(s),
                         "normal": _nombor(s.get("wlth_normal")), "waspada": _nombor(s.get("wlth_alert")),
                         "amaran": _nombor(s.get("wlth_warning")), "bahaya": _nombor(s.get("wlth_danger")),
-                        "masa": _iso(m)})
+                        "masa": _iso(m), "_ditolak_masa": ditolak_masa})
     if not out:
         raise RuntimeError("tiada stesen dibaca dari JPS Selangor")
     log(f"Sungai: {len(out)} stesen JPS Selangor")
@@ -356,13 +366,17 @@ def baca_pib_sungai():
     """Paras air sungai Selangor dari publicinfobanjir (JPS Malaysia). Dibaca setiap kemas kini dan dibandingkan
     dengan JPS Selangor stesen demi stesen (gabung_sumber)."""
     url = PIB + "/aras-air/data-paras-air/aras-air-data/?state=SEL&district=ALL&station=ALL&lang=en"
-    rows = _jadual(_ambil(url, PIB_HOST, 40, PIB + "/aras-air/data-paras-air/?state=SEL&type=NEGERI&lang=en", jenis="html"), graf=True)
+    raw = _ambil(url, PIB_HOST, 40, PIB + "/aras-air/data-paras-air/?state=SEL&type=NEGERI&lang=en", jenis="html")
+    diterima = dt.datetime.now(MYT)
+    rows = _jadual(raw, graf=True)
     out = []
     for sel in rows:
         # No, ID, nama, daerah, lembangan, sub lembangan, kemaskini, paras, normal, waspada, amaran, bahaya
         if len(sel) < 13:
             continue
         wl, normal = _nombor(sel[7]), _nombor(sel[8])
+        if not _masa_tidak_hadapan(sel[6], diterima):
+            continue
         if wl is None or (normal is not None and normal >= 5 and wl < normal * 0.5) or not paras_munasabah(wl, normal):
             continue
         out.append({"id": sel[1].strip(), "nama": sel[2], "daerah": sel[3], "paras": wl, "masa": _iso(_masa(sel[6])),
@@ -729,12 +743,18 @@ def gabung_sumber(data, lama, bila):
          talian hanya diisi jika bacaan JPS Malaysia dalam SEGAR_LUAR_JAM jam dan bukan stesen (F2).
     Bacaan lebih baharu yang berbeza lebih BEZA_SUMBER_M m daripada bacaan sumber lain dalam BEZA_SUMBER_JAM jam
     dianggap padanan salah dan ditolak."""
+    lama = bersih_masa_lama(lama)
     gagal = {d.strip().lower() for d in data.get("sungai_gagal_daerah") or [] if d}
     jps_ok = bool(data["sungai"])
     stesen = []                          # [asas stesen, dalam_talian, bacaan JPS kini atau None, dibaca kini]
     ada = set()
     for x in data["sungai"]:
-        stesen.append([x, x.get("aras") is not None, x if x.get("paras") is not None and x.get("aras") is not None else None, True])
+        hidup = x.get("aras") is not None
+        # Semakan konservatif terhadap cap binaan; cerapan selepas permulaan
+        # binaan yang sudah sah ketika respons diterima menunggu binaan baharu.
+        # Ini tidak menganggap cerapan masa depan sebagai bukti status semasa.
+        sah = hidup and x.get("paras") is not None and not x.get("_ditolak_masa") and _masa_tidak_hadapan(x.get("masa"), bila)
+        stesen.append([x, hidup, x if sah else None, True])
         ada.add(_kunci(x))
     for r in rujukan_jps(lama):
         d = (r.get("daerah") or "").strip().lower()
@@ -745,9 +765,10 @@ def gabung_sumber(data, lama, bila):
         raise RuntimeError("tiada rujukan stesen JPS Selangor")
     lama_ikut = {}
     if isinstance(lama, dict):
+        had_lama = _masa(lama.get("dikemas_kini"))
         for x in lama.get("sungai") or []:
             m = _masa(x.get("masa"))
-            if x.get("paras") is not None and x.get("aras") is not None and m and bila - m <= dt.timedelta(minutes=ISI_MINIT):
+            if x.get("paras") is not None and x.get("aras") is not None and m and had_lama and m <= had_lama and dt.timedelta(0) <= bila - m <= dt.timedelta(minutes=ISI_MINIT):
                 lama_ikut[_kunci(x)] = x
     try:
         pib, data["pib_padanan_json"], data["pib_laluan"] = baca_pib_sumber(lama, stesen, bila, jps_ok)
@@ -766,12 +787,14 @@ def gabung_sumber(data, lama, bila):
         calon = []
         if kini:
             calon.append((_masa(kini["masa"]), 2, dict(kini, sumber="jps")))
-        elif not dibaca and _kunci(r) in lama_ikut:
+        elif (not dibaca or (hidup and (r.get("_ditolak_masa") or not _masa_tidak_hadapan(r.get("masa"), bila)))) and _kunci(r) in lama_ikut:
+            # Bacaan lama hanya apabila tiada cerapan sah; tidak menghidupkan
+            # stesen yang benar-benar dilaporkan luar talian.
             x = lama_ikut[_kunci(r)]
             calon.append((_masa(x["masa"]), 1, dict(x, sumber=x.get("sumber") or "jps")))
         p = pib[pad[j]] if j in pad else None
         mp = _masa(p["masa"]) if p else None
-        if p and mp:
+        if p and mp and mp <= bila:
             umur["pib"].append((bila - mp).total_seconds() / 60)
             luar_ok = (not adalah_f2(r.get("nama_asal") or r.get("nama"))
                        and bila - mp <= dt.timedelta(hours=SEGAR_LUAR_JAM))
@@ -783,7 +806,9 @@ def gabung_sumber(data, lama, bila):
                 calon.append((mp, 0, dict(r, paras=p["paras"], aras=kelas(st), masa=p["masa"], sumber="pib")))
         if kini and _masa(kini["masa"]):
             umur["jps"].append((bila - _masa(kini["masa"])).total_seconds() / 60)
-        calon = [c for c in calon if c[0]]
+        # Tapisan dibuat sebelum perbandingan nilai atau pemilihan paling
+        # baharu. Bacaan masa hadapan tidak boleh menyingkirkan calon sah.
+        calon = [c for c in calon if c[0] and c[0] <= bila]
         if len(calon) == 2:
             (m1, _, a1), (m2, _, a2) = calon
             if abs((m1 - m2).total_seconds()) <= BEZA_SUMBER_JAM * 3600 and abs(a1["paras"] - a2["paras"]) > BEZA_SUMBER_M:
@@ -798,6 +823,7 @@ def gabung_sumber(data, lama, bila):
             kira[{2: "jps", 1: "lama", 0: "pib"}[c[1]]] += 1
         else:
             s = dict(r, paras=None, aras=None, masa=None, sumber=None)
+        s.pop("_ditolak_masa", None)
         out.append(s)
     data["sungai"] = out
     data["rujukan_jps"] = [dict(_ruj(r), dalam_talian=h) for r, h, _, _ in stesen]
@@ -1562,9 +1588,49 @@ def _kunci(s):
     return s.get("kod") or f"{s.get('daerah')}|{s.get('nama')}"
 
 
+def bersih_masa_lama(lama):
+    """Bina salinan rujukan sebelum penilaian beku/lonjakan/sejarah.
+    Sejarah warisan yang terbukti tercemar masa hadapan tidak boleh dianggap
+    sah kemudian hanya kerana jam sudah berlalu; mulakan semula sejarah
+    stesen terjejas dengan cerapan yang disahkan, bukan seluruh rangkaian.
+    """
+    if not isinstance(lama, dict):
+        return lama
+    had = _masa(lama.get("dikemas_kini"))
+    if had is None:
+        return dict(lama, sungai=[], sejarah={}, beku={}, tahan={})
+    tercemar = set()
+    for k, v in (lama.get("sejarah") or {}).items():
+        if isinstance(v, list) and any(isinstance(x,list) and len(x)==2 and not _masa_tidak_hadapan(x[0], had) for x in v):
+            tercemar.add(k)
+    sungai = []
+    for s in lama.get("sungai") or []:
+        if s.get("paras") is not None and not _masa_tidak_hadapan(s.get("masa"), had):
+            tercemar.add(_kunci(s))
+        if _kunci(s) in tercemar:
+            sungai.append(dict(s, paras=None, aras=None, masa=None, sumber=None))
+        else:
+            sungai.append(dict(s))
+    # Rekod beku/tahan daripada sejarah tercemar juga tidak diwarisi.
+    return dict(lama, sungai=sungai,
+                sejarah={k:v for k,v in (lama.get("sejarah") or {}).items() if k not in tercemar},
+                beku={k:v for k,v in (lama.get("beku") or {}).items() if k not in tercemar},
+                tahan={k:v for k,v in (lama.get("tahan") or {}).items() if k not in tercemar})
+
+
+def tapis_masa_sungai(data):
+    """Gerbang terakhir bagi semua laluan termasuk pratonton/ralat penggabungan."""
+    had = data.get("dikemas_kini")
+    for s in data.get("sungai") or []:
+        ditolak = s.pop("_ditolak_masa", False)
+        if ditolak or (s.get("paras") is not None and not _masa_tidak_hadapan(s.get("masa"), had)):
+            s.update(paras=None, aras=None, masa=None, sumber=None)
+
+
 def gabung_sejarah(data, lama):
-    """Simpan bacaan 24 jam lalu setiap stesen (dari data.json kemas kini sebelumnya) untuk trend dan graf."""
+    """Simpan hanya bacaan sah 24 jam lalu, bukan cerapan masa hadapan."""
     kini = dt.datetime.fromisoformat(data["dikemas_kini"])
+    lama = bersih_masa_lama(lama)
     sej = {}
     if isinstance(lama, dict):
         for k, v in (lama.get("sejarah") or {}).items():
@@ -1584,7 +1650,7 @@ def gabung_sejarah(data, lama):
                 t = dt.datetime.fromisoformat(m)
             except (TypeError, ValueError):
                 continue
-            if kini - t <= dt.timedelta(hours=24) and isinstance(p, (int, float)):
+            if t.tzinfo is not None and dt.timedelta(0) <= kini - t <= dt.timedelta(hours=24) and isinstance(p, (int, float)):
                 ikut[t.isoformat(timespec="minutes")] = p
         if ikut:
             out[k] = sorted(ikut.items())[-100:]
@@ -2004,7 +2070,9 @@ def _trend(s, sej):
 
 
 def _graf(s, sej):
-    v = [(dt.datetime.fromisoformat(m), p) for m, p in (sej.get(_kunci(s)) or [])]
+    # Pertahanan tambahan: graf tidak melangkaui cerapan sah pada kad.
+    had = _masa(s.get("masa"))
+    v = [(_masa(m), p) for m, p in (sej.get(_kunci(s)) or []) if had and _masa_tidak_hadapan(m, had)]
     if len(v) < 3:
         return ""
     t0, t1 = v[0][0], v[-1][0]
@@ -3833,6 +3901,7 @@ def main():
                 lama = json.load(f)
         except (OSError, ValueError):
             log("Data sebelumnya tidak dapat dibaca; trend bermula semula")
+    lama = bersih_masa_lama(lama)
     if a.contoh:
         with open(a.contoh, encoding="utf-8") as f:
             data = json.load(f)
@@ -3842,6 +3911,7 @@ def main():
         # jangan ganti laman yang ada dengan laman kosong; laman lama kekal dengan masa kemas kininya
         log("Paras air tidak dapat dibaca; laman tidak dikemas kini")
         return 1
+    tapis_masa_sungai(data)
     try:
         tanda_beku(data, lama)
     except Exception as e:
